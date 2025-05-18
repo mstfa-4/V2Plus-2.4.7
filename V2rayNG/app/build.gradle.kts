@@ -10,7 +10,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.v2plus.ang"
+        applicationId = "com.v2plus.free.ang"
         minSdk = 21
         targetSdk = 35
         versionCode = 650
