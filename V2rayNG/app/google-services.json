@@ -7,9 +7,9 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:37662078595:android:23788ee0abc7524cd10db6",
+        "mobilesdk_app_id": "1:37662078595:android:746943feae403a5ad10db6",
         "android_client_info": {
-          "package_name": "com.tellso.ir"
+          "package_name": "com.v2plus.ang"
         }
       },
       "oauth_client": [],
@@ -26,9 +26,9 @@
     },
     {
       "client_info": {
-        "mobilesdk_app_id": "1:37662078595:android:746943feae403a5ad10db6",
+        "mobilesdk_app_id": "1:37662078595:android:5b2ae3961c0e907fd10db6",
         "android_client_info": {
-          "package_name": "com.v2plus.ang"
+          "package_name": "com.v2plus.ang.free"
         }
       },
       "oauth_client": [],
