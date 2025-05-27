@@ -126,7 +126,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             lifecycleScope.launch(Dispatchers.IO) {
                 try {
                     val (count, countSub) = AngConfigManager.importBatchConfig(server, mainViewModel.subscriptionId, true)
-                    delay(500L)
+                    delay(0L)
                     withContext(Dispatchers.Main) {
                         when {
                             count > 0 -> {
@@ -348,7 +348,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         try {
             if (mainViewModel.isRunning.value == true || isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
                 V2RayServiceManager.stopVService(this)
-                delay(2000)
+                delay(0)
                 if (isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
                     toastError("سرویس هنوز در حال اجرا است، لطفاً دوباره تلاش کنید")
                     return
@@ -366,7 +366,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             V2RayServiceManager.stopVService(this)
         }
         lifecycleScope.launch {
-            delay(1000)
+            delay(0)
             startV2Ray()
         }
     }
@@ -493,7 +493,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         if (isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
             V2RayServiceManager.stopVService(this)
             lifecycleScope.launch {
-                delay(1000)
+                delay(0)
                 mainViewModel.isRunning.value = false
             }
         }
@@ -626,7 +626,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             lifecycleScope.launch(Dispatchers.IO) {
                 try {
                     val (count, countSub) = AngConfigManager.importBatchConfig(clipboard, mainViewModel.subscriptionId, true)
-                    delay(500L)
+                    delay(0L)
                     withContext(Dispatchers.Main) {
                         when {
                             count > 0 -> {
@@ -772,7 +772,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                     lifecycleScope.launch(Dispatchers.IO) {
                         try {
                             val (count, countSub) = AngConfigManager.importBatchConfig(server, mainViewModel.subscriptionId, true)
-                            delay(500L)
+                            delay(0L)
                             withContext(Dispatchers.Main) {
                                 when {
                                     count > 0 -> {
@@ -859,7 +859,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         if (isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
             V2RayServiceManager.stopVService(this)
             lifecycleScope.launch {
-                delay(1000)
+                delay(0)
                 android.os.Process.killProcess(android.os.Process.myPid())
             }
         }
