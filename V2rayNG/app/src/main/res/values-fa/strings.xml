@@ -9,6 +9,16 @@
     <string name="migration_fail">انتقال داده انجام نشد!</string>
     <string name="pull_down_to_refresh">لطفاً برای تازه کردن، پایین بکشید!</string>
 
+    <!-- Fastest Server -->
+<string name="toast_fastest_server_selected">سریع‌ترین سرور \'%1$s\' انتخاب شد (پینگ: %2$dms).</string>
+<string name="toast_fastest_server_selected_no_connect">سریع‌ترین سرور \'%1$s\' (پینگ: %2$dms) انتخاب شد. به صورت دستی متصل شوید.</string>
+<string name="toast_error_finding_fastest_server_in_list">خطا در یافتن سریع‌ترین سرور در لیست برای به‌روزرسانی UI.</string>
+<string name="toast_no_fastest_server_determined">امکان تعیین سریع‌ترین سرور وجود نداشت.</string>
+<string name="dialog_title_switch_server">تغییر سرور</string>
+<string name="dialog_message_switch_to_fastest">آیا به سریع‌ترین سرور \'%1$s\' (پینگ: %2$dms) تغییر می‌دهید؟</string>
+<string name="action_restart">راه‌اندازی مجدد</string>
+<string name="toast_vpn_running_faster_available">VPN در حال اجرا است. سرور سریع‌تر \'%1$s\' (پینگ: %2$dms) موجود است.</string>
+
     <!-- Notifications -->
     <string name="notification_action_stop_v2ray">توقف</string>
     <string name="toast_permission_denied">دریافت مجوز امکان پذیر نیست</string>
