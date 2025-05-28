@@ -13,6 +13,16 @@
     <string name="refresh_servers">Refresh Servers</string>
     <string name="menu_options">Options</string>
 
+    <!-- Fastest Server -->
+    <string name="toast_fastest_server_selected">Fastest server \'%1$s\' selected (Ping: %2$dms).</string>
+<string name="toast_fastest_server_selected_no_connect">Fastest server \'%1$s\' (Ping: %2$dms) selected. Connect manually.</string>
+<string name="toast_error_finding_fastest_server_in_list">Could not find the fastest server in the list to update UI.</string>
+<string name="toast_no_fastest_server_determined">Could not determine the fastest server.</string>
+<string name="dialog_title_switch_server">Switch Server</string>
+<string name="dialog_message_switch_to_fastest">Switch to fastest server \'%1$s\' (Ping: %2$dms)?</string>
+<string name="action_restart">Restart</string>
+<string name="toast_vpn_running_faster_available">VPN running. Faster server \'%1$s\' (Ping: %2$dms) is available.</string>
+
     <!-- Notifications -->
     <string name="notification_action_stop_v2ray">Stop</string>
     <string name="toast_permission_denied">Unable to obtain the permission</string>
