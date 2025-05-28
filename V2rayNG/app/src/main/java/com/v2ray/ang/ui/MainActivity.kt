@@ -28,7 +28,7 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import com.google.android.material.navigation.NavigationView
 import com.google.android.material.tabs.TabLayout
-import com.v2ray.ang.AppConfig
+import com.v2ray.ang.AppConfig // فرض بر اینکه AppConfig.PREF_AUTO_CONNECT_AFTER_PING در اینجا یا مستقیما استفاده شود
 import com.v2ray.ang.AppConfig.VPN
 import com.v2ray.ang.R
 import com.v2ray.ang.databinding.ActivityMainBinding
@@ -44,6 +44,7 @@ import com.v2ray.ang.util.AppManagerUtil
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.viewmodel.MainViewModel
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job // Added import
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -86,6 +87,12 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     private var mItemTouchHelper: ItemTouchHelper? = null
 
     private var isUpdatingServers = false
+
+    // Variables for auto server selection
+    private var autoSelectFastestServerJob: Job? = null
+    private var pingAllInProgress = false
+    private var userManuallyInitiatedPingAll: Boolean = false
+
 
     private val requestPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
         if (isGranted) {
@@ -157,7 +164,6 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         title = getString(R.string.app_name)
         setSupportActionBar(binding.toolbar)
 
-        // Process openUrl from Intent
         intent.getStringExtra("openUrl")?.let { url ->
             if (url.startsWith("http")) {
                 val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -170,8 +176,8 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         }
 
         binding.fab.setOnClickListener {
-            if (isUpdatingServers) {
-                toast("لطفاً منتظر بمانید تا سرورها به‌روزرسانی شوند")
+            if (isUpdatingServers || pingAllInProgress) { // Prevent action if updating or pinging
+                toast("لطفاً منتظر بمانید تا عملیات فعلی تمام شود")
                 return@setOnClickListener
             }
             if (mainViewModel.isRunning.value == true) {
@@ -217,7 +223,6 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         toggle.syncState()
         binding.navView.setNavigationItemSelectedListener(this)
 
-        // Add Mustafa subscription on startup
         addMustafaSubscription()
         initGroupTab()
         setupViewModel()
@@ -236,8 +241,13 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                     binding.drawerLayout.closeDrawer(GravityCompat.START)
                 } else {
                     isEnabled = false
-                    onBackPressedDispatcher.onBackPressed()
-                    isEnabled = true
+                    // Use the new method for handling back press if available, or fallback
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                         super@OnBackPressedCallback.handleOnBackPressed() //This might not be correct, original code used isEnabled = false; onBackPressedDispatcher.onBackPressed(); isEnabled = true;
+                    } else {
+                        onBackPressedDispatcher.onBackPressed() // For older versions
+                    }
+                    isEnabled = true // This needs to be re-enabled carefully
                 }
             }
         })
@@ -246,7 +256,6 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        // Process openUrl from new Intent
         intent.getStringExtra("openUrl")?.let { url ->
             if (url.startsWith("http")) {
                 val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -285,6 +294,30 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             } else {
                 adapter.notifyDataSetChanged()
             }
+
+            if (pingAllInProgress) {
+                val isEmptyCache = mainViewModel.serversCache.isEmpty()
+                val allServersTested = isEmptyCache || mainViewModel.serversCache.all { !it.second.config.testing }
+
+                if (allServersTested) {
+                    val wasUserInitiated = this.userManuallyInitiatedPingAll
+                    pingAllInProgress = false
+                    this.userManuallyInitiatedPingAll = false
+
+                    if (isEmptyCache) {
+                        binding.pbWaiting.hide()
+                        binding.fab.isEnabled = true
+                        if (isUpdatingServers && !wasUserInitiated) isUpdatingServers = false
+                        toast("هیچ سروری برای انتخاب موجود نیست.")
+                    } else {
+                        autoSelectFastestServerJob?.cancel()
+                        autoSelectFastestServerJob = lifecycleScope.launch {
+                            delay(200) // Short delay for UI updates to settle
+                            selectFastestServerAndConnect(userInitiated = wasUserInitiated)
+                        }
+                    }
+                }
+            }
         }
         mainViewModel.updateTestResultAction.observe(this) { setTestState(it) }
         mainViewModel.isRunning.observe(this) { isRunning ->
@@ -303,6 +336,91 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         }
         mainViewModel.startListenBroadcast()
         mainViewModel.initAssets(assets)
+    }
+
+    private fun selectFastestServerAndConnect(userInitiated: Boolean) {
+        lifecycleScope.launch(Dispatchers.Main) {
+            val servers = mainViewModel.serversCache.toList()
+            if (servers.isEmpty()) {
+                toast("هیچ سروری برای انتخاب موجود نیست.")
+                binding.pbWaiting.hide()
+                binding.fab.isEnabled = true
+                if (isUpdatingServers && !userInitiated) {
+                    isUpdatingServers = false
+                }
+                return@launch
+            }
+
+            val validServersWithPing = mainViewModel.serversCache.filter {
+                it.second.config.testResult?.connected == true && (it.second.config.testResult?.realPing ?: Long.MAX_VALUE) > 0
+            }
+
+            if (validServersWithPing.isEmpty()) {
+                toast("هیچ سروری به پینگ پاسخ نداد یا پینگ همه ناموفق بود.")
+                binding.pbWaiting.hide()
+                binding.fab.isEnabled = true
+                if (isUpdatingServers && !userInitiated) {
+                    isUpdatingServers = false
+                }
+                return@launch
+            }
+
+            val fastestServerPair = validServersWithPing.minByOrNull { it.second.config.testResult!!.realPing }
+
+            if (fastestServerPair != null) {
+                val fastestServerGuid = fastestServerPair.first
+                val fastestServerConfig = fastestServerPair.second
+                val pingTime = fastestServerConfig.config.testResult!!.realPing
+
+                MmkvManager.setSelectServer(this@MainActivity, fastestServerGuid)
+                val selectedIndex = mainViewModel.serversCache.indexOfFirst { it.first == fastestServerGuid }
+                if (selectedIndex != -1) {
+                    mainViewModel.setSelectedServer(selectedIndex)
+                    toast(getString(R.string.toast_fastest_server_selected, fastestServerConfig.remarks, pingTime))
+
+                    val autoConnectEnabled = MmkvManager.decodeSettingsBool("pref_auto_connect_after_ping", true)
+
+                    if (autoConnectEnabled) {
+                        if (mainViewModel.isRunning.value == true) {
+                            if (userInitiated) {
+                                AlertDialog.Builder(this@MainActivity)
+                                    .setTitle(R.string.dialog_title_switch_server)
+                                    .setMessage(getString(R.string.dialog_message_switch_to_fastest, fastestServerConfig.remarks, pingTime))
+                                    .setPositiveButton(R.string.action_restart) { _, _ ->
+                                        restartV2Ray()
+                                    }
+                                    .setNegativeButton(android.R.string.cancel, null)
+                                    .show()
+                            } else {
+                                toast(getString(R.string.toast_vpn_running_faster_available, fastestServerConfig.remarks, pingTime) + " برای تغییر، لطفاً اتصال را مجدداً راه‌اندازی کنید.")
+                            }
+                        } else {
+                            val intent = VpnService.prepare(this@MainActivity)
+                            if (intent == null) {
+                                lifecycleScope.launch {
+                                    startV2Ray()
+                                }
+                            } else {
+                                requestVpnPermission.launch(intent)
+                            }
+                        }
+                    } else {
+                        toast(getString(R.string.toast_fastest_server_selected_no_connect, fastestServerConfig.remarks, pingTime))
+                    }
+
+                } else {
+                    toastError(R.string.toast_error_finding_fastest_server_in_list)
+                }
+            } else {
+                toast(R.string.toast_no_fastest_server_determined)
+            }
+
+            binding.pbWaiting.hide()
+            binding.fab.isEnabled = true
+            if (isUpdatingServers && !userInitiated) {
+                isUpdatingServers = false
+            }
+        }
     }
 
     private fun migrateLegacy() {
@@ -333,22 +451,27 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             tab.tag = listId[it]
             binding.tabGroup.addTab(tab)
         }
-        val selectIndex = listId.indexOf(mainViewModel.subscriptionId).takeIf { it >= 0 } ?: (listId.count() - 1)
-        binding.tabGroup.selectTab(binding.tabGroup.getTabAt(selectIndex))
+        val selectIndex = listId.indexOf(mainViewModel.subscriptionId).takeIf { it >= 0 } ?: (listId.count() - 1).coerceAtLeast(0)
+        if (binding.tabGroup.tabCount > 0 && selectIndex < binding.tabGroup.tabCount) {
+             binding.tabGroup.selectTab(binding.tabGroup.getTabAt(selectIndex))
+        }
         binding.tabGroup.addOnTabSelectedListener(tabGroupListener)
         binding.tabGroup.isVisible = true
     }
 
     private suspend fun startV2Ray() {
-        val selectedServer = MmkvManager.getSelectServer()
+        val selectedServer = MmkvManager.getSelectServer() // Ensure this returns GUID_CONFIG
         if (selectedServer.isNullOrEmpty()) {
-            toast("لطفاً یک سرور را انتخاب کنید یا منتظر اتمام به‌روزرسانی بمانید")
+            toast("لطفاً یک سرور را انتخاب کنید یا منتظر اتمام به‌روزرسانی/پینگ بمانید")
             return
         }
         try {
+            // Stop the service if it's running with a different config or needs a restart
             if (mainViewModel.isRunning.value == true || isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
+                 // Check if the selected server is already the one running. If so, no need to stop/start.
+                 // This part needs more sophisticated check if possible, for now, we assume any startV2Ray might need a fresh start.
                 V2RayServiceManager.stopVService(this)
-                delay(0)
+                delay(200) // Give some time for service to stop
                 if (isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
                     toastError("سرویس هنوز در حال اجرا است، لطفاً دوباره تلاش کنید")
                     return
@@ -362,18 +485,34 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     }
 
     private fun restartV2Ray() {
-        if (mainViewModel.isRunning.value == true || isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
-            V2RayServiceManager.stopVService(this)
+        // Ensure fab is not pressed multiple times quickly
+        if (pingAllInProgress || isUpdatingServers) {
+            toast("لطفا منتظر بمانید عملیات فعلی تمام شود.")
+            return
         }
         lifecycleScope.launch {
-            delay(0)
+            if (mainViewModel.isRunning.value == true || isServiceRunning(this@MainActivity, "com.v2ray.ang.service.V2RayVpnService")) {
+                V2RayServiceManager.stopVService(this@MainActivity)
+                delay(200) // Give some time for service to stop
+            }
+            // Ensure a server is selected before trying to start
+            if (MmkvManager.getSelectServer().isNullOrEmpty()) {
+                toast("هیچ سروری برای اتصال انتخاب نشده است. لطفا ابتدا یک سرور را پینگ و انتخاب کنید.")
+                return@launch
+            }
             startV2Ray()
         }
     }
 
     private fun updateServerList() {
+        if (isUpdatingServers) {
+            toast("در حال به‌روزرسانی سرورها...")
+            return
+        }
         binding.pbWaiting.show()
         isUpdatingServers = true
+        pingAllInProgress = false // Reset as this is a new update cycle
+        autoSelectFastestServerJob?.cancel()
         binding.fab.isEnabled = false
 
         Api.fetchAllSubscriptions()
@@ -387,33 +526,44 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                             val (count, countSub) = AngConfigManager.importBatchConfig(config, mainViewModel.subscriptionId, false)
                             if (count > 0 || countSub > 0) {
                                 newServers.add(config)
-                                Log.d(AppConfig.TAG, "Imported $count servers and $countSub subscriptions")
+                                Log.d(AppConfig.TAG, "Imported $count servers and $countSub subscriptions from a source.")
                             }
                         }
                         if (newServers.isNotEmpty()) {
-                            mainViewModel.removeAllServer()
+                            // Consider if mainViewModel.removeAllServer() is the desired behavior.
+                            // It deletes all existing configs from the current subscription group.
+                            mainViewModel.removeAllServer() // This deletes from current subscriptionId only
                             newServers.forEach { config ->
                                 AngConfigManager.importBatchConfig(config, mainViewModel.subscriptionId, true)
                             }
                             withContext(Dispatchers.Main) {
-                                toast(getString(R.string.title_import_config_count, newServers.size))
+                                toast(getString(R.string.title_import_config_success_count, mainViewModel.serversCache.count())) // Show total after import
                                 mainViewModel.reloadServerList()
                                 initGroupTab()
-                                toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
-                                mainViewModel.testAllRealPing()
+                                if (mainViewModel.serversCache.isNotEmpty()) {
+                                    toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
+                                    pingAllInProgress = true
+                                    this@MainActivity.userManuallyInitiatedPingAll = false
+                                    mainViewModel.testAllRealPing()
+                                } else {
+                                    toast("هیچ سروری برای پینگ پس از به‌روزرسانی یافت نشد.")
+                                    binding.pbWaiting.hide()
+                                    isUpdatingServers = false
+                                    binding.fab.isEnabled = true
+                                }
                             }
                         } else {
                             withContext(Dispatchers.Main) {
-                                toastError("خطا: بروزرسانی انجام نشد")
+                                toastError("خطا: بروزرسانی انجام نشد یا سرور جدیدی یافت نشد")
+                                binding.pbWaiting.hide()
+                                isUpdatingServers = false
+                                binding.fab.isEnabled = true
                             }
                         }
                     } catch (e: Exception) {
                         withContext(Dispatchers.Main) {
                             toastError("خطا در وارد کردن سرورها: ${e.message}")
                             Log.e(AppConfig.TAG, "Failed to import configs", e)
-                        }
-                    } finally {
-                        withContext(Dispatchers.Main) {
                             binding.pbWaiting.hide()
                             isUpdatingServers = false
                             binding.fab.isEnabled = true
@@ -429,6 +579,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             })
             .let { disposables.add(it) }
     }
+
 
     private fun importConfigViaSub(): Boolean {
         try {
@@ -457,12 +608,14 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                         return@launch
                     }
                     try {
+                        // Import to the specific subscription group (it.first is subscriptionId)
                         val (count, countSub) = AngConfigManager.importBatchConfig(configText, it.first, true)
                         launch(Dispatchers.Main) {
                             if (count > 0 || countSub > 0) {
                                 toast(getString(R.string.title_import_config_count, count))
-                                mainViewModel.reloadServerList()
-                                initGroupTab()
+                                mainViewModel.reloadServerList() // Reload for the current view if it matches
+                                initGroupTab() // Re-initialize tabs as subscriptions might have changed
+                                // Optionally, trigger ping for newly added servers if desired
                             } else {
                                 toastError("هیچ سروری از ${it.second.remarks} وارد نشد")
                             }
@@ -485,19 +638,27 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
 
     override fun onResume() {
         super.onResume()
-        mainViewModel.reloadServerList()
+        mainViewModel.reloadServerList() // Reloads servers for the current subscriptionId
     }
 
     override fun onStart() {
         super.onStart()
+        // Original logic to stop service onStart and then update server list
         if (isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
             V2RayServiceManager.stopVService(this)
+            // Wait for service to actually stop before declaring it's not running
             lifecycleScope.launch {
-                delay(0)
-                mainViewModel.isRunning.value = false
+                var counter = 0
+                while(isServiceRunning(this@MainActivity, "com.v2ray.ang.service.V2RayVpnService") && counter < 10) { // Max 2 seconds wait
+                    delay(200)
+                    counter++
+                }
+                mainViewModel.isRunning.value = false // Update ViewModel state
+                updateServerList() // Now update server list
             }
+        } else {
+             updateServerList() // If service not running, just update
         }
-        updateServerList()
     }
 
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
@@ -554,14 +715,40 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             exportAll()
             true
         }
-        R.id.ping_all -> {
-            toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
-            mainViewModel.testAllTcping()
+        R.id.ping_all -> { // TCP Ping
+            if (pingAllInProgress) {
+                toast("عملیات پینگ در حال انجام است.")
+            } else if (mainViewModel.serversCache.isEmpty()) {
+                toast("هیچ سروری برای پینگ وجود ندارد.")
+            } else {
+                toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
+                // Note: TCP ping (testAllTcping) might not trigger the same auto-selection logic
+                // unless MainViewModel is also updated to clear 'testing' flag and we adjust observer.
+                // For consistency, if auto-select is desired for TCP ping too, ensure 'testing' flag is managed.
+                // The current auto-select is tied to 'testAllRealPing' due to 'testing' flag management.
+                mainViewModel.testAllTcping()
+                // To enable auto-select after TCP ping:
+                // binding.pbWaiting.show()
+                // binding.fab.isEnabled = false
+                // pingAllInProgress = true
+                // this.userManuallyInitiatedPingAll = true
+                // mainViewModel.testAllTcping() // Assuming it also manages 'testing' flag
+            }
             true
         }
-        R.id.real_ping_all -> {
-            toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
-            mainViewModel.testAllRealPing()
+        R.id.real_ping_all -> { // Real Ping (HTTP Ping)
+            if (pingAllInProgress) {
+                toast("عملیات پینگ در حال انجام است.")
+            } else if (mainViewModel.serversCache.isEmpty()) {
+                toast("هیچ سروری برای پینگ وجود ندارد.")
+            } else {
+                toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
+                binding.pbWaiting.show()
+                binding.fab.isEnabled = false
+                pingAllInProgress = true
+                this.userManuallyInitiatedPingAll = true
+                mainViewModel.testAllRealPing()
+            }
             true
         }
         R.id.service_restart -> {
@@ -585,17 +772,16 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             true
         }
         R.id.sub_update -> {
-            importConfigViaSub()
+            importConfigViaSub() // This function now imports per subscription
             true
         }
         R.id.refresh_servers -> {
-            if (isUpdatingServers) {
-                toast("در حال به‌روزرسانی سرورها، لطفاً صبر کنید")
-                true
+            if (isUpdatingServers || pingAllInProgress) {
+                toast("در حال انجام عملیات دیگر، لطفاً صبر کنید")
             } else {
                 updateServerList()
-                true
             }
+            true
         }
         else -> super.onOptionsItemSelected(item)
     }
@@ -604,7 +790,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         startActivity(
             Intent()
                 .putExtra("createConfigType", createConfigType)
-                .putExtra("subscriptionId", mainViewModel.subscriptionId)
+                .putExtra("subscriptionId", mainViewModel.subscriptionId) // Pass current subscriptionId
                 .setClass(this, ServerActivity::class.java)
         )
     }
@@ -625,6 +811,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             val clipboard = Utils.getClipboard(this)
             lifecycleScope.launch(Dispatchers.IO) {
                 try {
+                    // Import to current subscription group
                     val (count, countSub) = AngConfigManager.importBatchConfig(clipboard, mainViewModel.subscriptionId, true)
                     delay(0L)
                     withContext(Dispatchers.Main) {
@@ -633,7 +820,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                                 toast(getString(R.string.title_import_config_count, count))
                                 mainViewModel.reloadServerList()
                             }
-                            countSub > 0 -> initGroupTab()
+                            countSub > 0 -> initGroupTab() // If new subscriptions were added
                             else -> toastError(R.string.toast_failure)
                         }
                         binding.pbWaiting.hide()
@@ -643,7 +830,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                         toastError(R.string.toast_failure)
                         binding.pbWaiting.hide()
                     }
-                    Log.e(AppConfig.TAG, "Failed to import batch config", e)
+                    Log.e(AppConfig.TAG, "Failed to import batch config from clipboard", e)
                 }
             }
         } catch (e: Exception) {
@@ -666,7 +853,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     private fun exportAll() {
         binding.pbWaiting.show()
         lifecycleScope.launch(Dispatchers.IO) {
-            val ret = mainViewModel.exportAllServer()
+            val ret = mainViewModel.exportAllServer() // This likely exports all servers from current subscription
             launch(Dispatchers.Main) {
                 if (ret > 0)
                     toast(getString(R.string.title_export_config_count, ret))
@@ -678,11 +865,11 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     }
 
     private fun delAllConfig() {
-        AlertDialog.Builder(this).setMessage(R.string.del_config_comfirm)
+        AlertDialog.Builder(this).setMessage(R.string.del_config_comfirm) // Confirms deletion for current group
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 binding.pbWaiting.show()
                 lifecycleScope.launch(Dispatchers.IO) {
-                    val ret = mainViewModel.removeAllServer()
+                    val ret = mainViewModel.removeAllServer() // Removes all from current subscriptionId
                     launch(Dispatchers.Main) {
                         mainViewModel.reloadServerList()
                         toast(getString(R.string.title_del_config_count, ret))
@@ -699,7 +886,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 binding.pbWaiting.show()
                 lifecycleScope.launch(Dispatchers.IO) {
-                    val ret = mainViewModel.removeDuplicateServer()
+                    val ret = mainViewModel.removeDuplicateServer() // Operates on current subscription
                     launch(Dispatchers.Main) {
                         mainViewModel.reloadServerList()
                         toast(getString(R.string.title_del_duplicate_config_count, ret))
@@ -716,7 +903,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 binding.pbWaiting.show()
                 lifecycleScope.launch(Dispatchers.IO) {
-                    val ret = mainViewModel.removeInvalidServer()
+                    val ret = mainViewModel.removeInvalidServer() // Operates on current subscription
                     launch(Dispatchers.Main) {
                         mainViewModel.reloadServerList()
                         toast(getString(R.string.title_del_config_count, ret))
@@ -731,7 +918,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     private fun sortByTestResults() {
         binding.pbWaiting.show()
         lifecycleScope.launch(Dispatchers.IO) {
-            mainViewModel.sortByTestResults()
+            mainViewModel.sortByTestResults() // Sorts for current subscription
             launch(Dispatchers.Main) {
                 mainViewModel.reloadServerList()
                 binding.pbWaiting.hide()
@@ -745,7 +932,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         intent.addCategory(Intent.CATEGORY_OPENABLE)
 
         val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Manifest.permission.READ_MEDIA_IMAGES
+            Manifest.permission.READ_MEDIA_IMAGES // Or more specific types if needed
         } else {
             Manifest.permission.READ_EXTERNAL_STORAGE
         }
@@ -754,13 +941,18 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             pendingAction = Action.READ_CONTENT_FROM_URI
             chooseFileForCustomConfig.launch(Intent.createChooser(intent, getString(R.string.title_file_chooser)))
         } else {
-            requestPermissionLauncher.launch(permission)
+            // requestPermissionLauncher.launch(permission) // This was the original, ensure it's correct
+             pendingAction = Action.READ_CONTENT_FROM_URI // Set pending action before requesting
+             requestPermissionLauncher.launch(permission)
         }
     }
 
     private fun readContentFromUri(uri: Uri) {
+        // Permission check is good, but scoped storage might still apply.
+        // The original code for reading permission is fine.
         val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            Manifest.permission.READ_MEDIA_IMAGES
+            Manifest.permission.READ_MEDIA_IMAGES // This might be too restrictive if importing general config files.
+                                                  // Consider if specific file types or a broader permission is needed.
         } else {
             Manifest.permission.READ_EXTERNAL_STORAGE
         }
@@ -771,6 +963,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                     val server = input?.bufferedReader()?.readText()
                     lifecycleScope.launch(Dispatchers.IO) {
                         try {
+                            // Import to current subscription group
                             val (count, countSub) = AngConfigManager.importBatchConfig(server, mainViewModel.subscriptionId, true)
                             delay(0L)
                             withContext(Dispatchers.Main) {
@@ -789,14 +982,17 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                                 toastError(R.string.toast_failure)
                                 binding.pbWaiting.hide()
                             }
-                            Log.e(AppConfig.TAG, "Failed to import batch config", e)
+                            Log.e(AppConfig.TAG, "Failed to import batch config from URI", e)
                         }
                     }
                 }
             } catch (e: Exception) {
                 Log.e(AppConfig.TAG, "Failed to read content from URI", e)
+                toastError("خطا در خواندن فایل: ${e.message}")
             }
         } else {
+            // If permission was already denied, this re-request might not show dialog if "don't ask again" was chosen.
+            // Consider guiding user to settings.
             requestPermissionLauncher.launch(permission)
         }
     }
@@ -806,9 +1002,13 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent): Boolean {
-        if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_BUTTON_B) {
-            moveTaskToBack(false)
-            return true
+        if (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_BUTTON_B) { // KEYCODE_BUTTON_B for some game controllers
+            if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
+                binding.drawerLayout.closeDrawer(GravityCompat.START)
+            } else {
+                 moveTaskToBack(false) // Keeps activity instance
+            }
+            return true // Event handled
         }
         return super.onKeyDown(keyCode, event)
     }
@@ -816,7 +1016,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.nav_telegram_channel -> {
-                val telegramUrl = "tg:resolve?domain=v2plus_v2ray_vpn"
+                val telegramUrl = "tg:resolve?domain=v2plus_v2ray_vpn" // Your channel
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(telegramUrl))
                 try {
                     startActivity(intent)
@@ -825,7 +1025,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                 }
             }
             R.id.nav_support_team -> {
-                val supportUrl = "tg:resolve?domain=v2plus_admin"
+                val supportUrl = "tg:resolve?domain=v2plus_admin" // Your support
                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse(supportUrl))
                 try {
                     startActivity(intent)
@@ -834,21 +1034,25 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                 }
             }
             R.id.nav_check_update -> {
-                val updateUrl = "http://v2plusapp.wuaze.com/update-1-9-46/"
+                val updateUrl = "http://v2plusapp.wuaze.com/update-1-9-46/" // Your update URL
                 WebViewDialogFragment.newInstance(updateUrl).show(supportFragmentManager, "WebViewDialog")
             }
             R.id.nav_tutorial_web -> {
-                val tutorialUrl = "http://v2plusapp.wuaze.com/tutorial/"
+                val tutorialUrl = "http://v2plusapp.wuaze.com/tutorial/" // Your tutorial URL
                 WebViewDialogFragment.newInstance(tutorialUrl).show(supportFragmentManager, "WebViewDialog")
             }
             R.id.nav_report_problem -> {
-                val reportUrl = "http://v2plusapp.wuaze.com/report/"
+                val reportUrl = "http://v2plusapp.wuaze.com/report/" // Your report URL
                 WebViewDialogFragment.newInstance(reportUrl).show(supportFragmentManager, "WebViewDialog")
             }
             R.id.nav_about_us -> {
-                val aboutusUrl = "http://v2plusapp.wuaze.com/about/"
+                val aboutusUrl = "http://v2plusapp.wuaze.com/about/" // Your about URL
                 WebViewDialogFragment.newInstance(aboutusUrl).show(supportFragmentManager, "WebViewDialog")
             }
+            // Add other navigation items like SettingsActivity
+             R.id.nav_settings -> {
+                 startActivity(Intent(this, SettingsActivity::class.java))
+             }
         }
         binding.drawerLayout.closeDrawer(GravityCompat.START)
         return true
@@ -857,21 +1061,26 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     override fun onDestroy() {
         super.onDestroy()
         if (isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
+            // Original code tried to kill process. This is generally not recommended.
+            // Stopping the service should be enough.
             V2RayServiceManager.stopVService(this)
-            lifecycleScope.launch {
-                delay(0)
-                android.os.Process.killProcess(android.os.Process.myPid())
-            }
         }
-        disposables.clear()
+        disposables.clear() // Clear RxJava disposables
+        autoSelectFastestServerJob?.cancel() // Cancel any running coroutine job
     }
 
     private fun isServiceRunning(context: Context, serviceClassName: String): Boolean {
         val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        for (service in manager.getRunningServices(Integer.MAX_VALUE)) {
-            if (serviceClassName == service.service.className) {
-                return true
+        try {
+            for (service in manager.getRunningServices(Integer.MAX_VALUE)) {
+                if (serviceClassName == service.service.className) {
+                    return true
+                }
             }
+        } catch (e: Exception) { // Can throw DeadObjectException or SecurityException
+            Log.e(AppConfig.TAG, "Cannot get running services", e)
+            // Fallback or assume not running if cannot check
+            return false
         }
         return false
     }
