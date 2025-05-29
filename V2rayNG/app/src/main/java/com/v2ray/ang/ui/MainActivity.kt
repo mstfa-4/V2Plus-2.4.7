@@ -815,24 +815,6 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
 
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.nav_telegram_channel -> {
-                val telegramUrl = "tg:resolve?domain=v2plus_v2ray_vpn"
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(telegramUrl))
-                try {
-                    startActivity(intent)
-                } catch (e: Exception) {
-                    toast("Cannot open URL: ${e.message}")
-                }
-            }
-            R.id.nav_support_team -> {
-                val supportUrl = "tg:resolve?domain=v2plus_admin"
-                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(supportUrl))
-                try {
-                    startActivity(intent)
-                } catch (e: Exception) {
-                    toast("Cannot open URL: ${e.message}")
-                }
-            }
             R.id.nav_check_update -> {
                 val updateUrl = "http://v2plusapp.wuaze.com/update-1-9-46/"
                 WebViewDialogFragment.newInstance(updateUrl).show(supportFragmentManager, "WebViewDialog")
