@@ -42,6 +42,11 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     val updateTestResultAction by lazy { MutableLiveData<String>() }
     private val tcpingTestScope by lazy { CoroutineScope(Dispatchers.IO) }
 
+    // Variables for managing ping test state
+    private var totalServersToTest = 0
+    private var testedServerCount = 0
+    private val testCompletionLock = Any()
+
     fun startListenBroadcast() {
         isRunning.value = false
         val mFilter = IntentFilter(AppConfig.BROADCAST_ACTION_ACTIVITY)
@@ -128,6 +133,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         MmkvManager.clearAllTestDelayResults(serversCache.map { it.guid }.toList())
 
         val serversCopy = serversCache.toList()
+        synchronized(testCompletionLock) {
+            totalServersToTest = serversCopy.size
+            testedServerCount = 0
+            if (totalServersToTest == 0) {
+                 Log.d(AppConfig.TAG, "No servers to test for tcping.")
+                 return
+            }
+        }
+        Log.d(AppConfig.TAG, "Starting tcping for $totalServersToTest servers.")
+
         for (item in serversCopy) {
             item.profile.let { outbound ->
                 val serverAddress = outbound.server
@@ -138,7 +153,42 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                         launch(Dispatchers.Main) {
                             MmkvManager.encodeServerTestDelayMillis(item.guid, testResult)
                             updateListAction.value = getPosition(item.guid)
+
+                            var allDone = false
+                            synchronized(testCompletionLock) {
+                                if(totalServersToTest > 0) { // Check if we are in a testing cycle
+                                    testedServerCount++
+                                    Log.d(AppConfig.TAG, "TCPing test completed for a server. Count: $testedServerCount/$totalServersToTest")
+                                    if (testedServerCount >= totalServersToTest) {
+                                        allDone = true
+                                        totalServersToTest = 0 // Reset for next potential batch test
+                                        testedServerCount = 0
+                                    }
+                                }
+                            }
+                            if (allDone) {
+                                Log.d(AppConfig.TAG, "All TCPing tests completed. Attempting auto-selection.")
+                                autoSelectLowestPingServer()
+                            }
                         }
+                    }
+                } else {
+                     // If serverAddress or serverPort is null, count it as tested to avoid deadlock
+                    var allDone = false
+                    synchronized(testCompletionLock) {
+                         if(totalServersToTest > 0) {
+                            testedServerCount++
+                             Log.d(AppConfig.TAG, "Skipped TCPing for a server (null address/port). Count: $testedServerCount/$totalServersToTest")
+                            if (testedServerCount >= totalServersToTest) {
+                                allDone = true
+                                totalServersToTest = 0
+                                testedServerCount = 0
+                            }
+                        }
+                    }
+                    if (allDone) {
+                        Log.d(AppConfig.TAG, "All TCPing tests (including skips) completed. Attempting auto-selection.")
+                        autoSelectLowestPingServer()
                     }
                 }
             }
@@ -148,15 +198,70 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun testAllRealPing() {
         MessageUtil.sendMsg2TestService(getApplication(), AppConfig.MSG_MEASURE_CONFIG_CANCEL, "")
         MmkvManager.clearAllTestDelayResults(serversCache.map { it.guid }.toList())
-        updateListAction.value = -1
+        updateListAction.value = -1 // Refresh the whole list visually
 
         val serversCopy = serversCache.toList()
+        synchronized(testCompletionLock) { // Synchronize access to counters
+            totalServersToTest = serversCopy.size
+            testedServerCount = 0
+            if (totalServersToTest == 0) { // No servers to test
+                 Log.d(AppConfig.TAG, "No servers to test for real ping.")
+                 return
+            }
+        }
+        Log.d(AppConfig.TAG, "Starting real ping for $totalServersToTest servers.")
         viewModelScope.launch(Dispatchers.Default) {
             for (item in serversCopy) {
                 MessageUtil.sendMsg2TestService(getApplication(), AppConfig.MSG_MEASURE_CONFIG, item.guid)
             }
         }
     }
+
+    private fun autoSelectLowestPingServer() {
+        if (serversCache.isEmpty()) {
+            Log.d(AppConfig.TAG, "No servers in cache to auto-select.")
+            return
+        }
+
+        var lowestPing = Long.MAX_VALUE
+        var bestServerGuid: String? = null
+
+        for (serverCacheItem in serversCache) {
+            val guid = serverCacheItem.guid
+            val affInfo = MmkvManager.decodeServerAffiliationInfo(guid)
+            val currentPing = affInfo?.testDelayMillis ?: Long.MAX_VALUE
+
+            // Consider only positive pings (or 0), and find the minimum
+            if (currentPing >= 0 && currentPing < lowestPing) {
+                lowestPing = currentPing
+                bestServerGuid = guid
+            }
+        }
+
+        if (bestServerGuid != null) {
+            val oldSelectedServer = MmkvManager.getSelectServer()
+            if (oldSelectedServer != bestServerGuid) {
+                Log.d(AppConfig.TAG, "Auto-selecting server with lowest ping: $bestServerGuid (Ping: $lowestPing ms)")
+                MmkvManager.setSelectServer(bestServerGuid)
+
+                // Update UI for the newly selected and previously selected items
+                updateListAction.postValue(getPosition(bestServerGuid))
+                if (!oldSelectedServer.isNullOrEmpty()) {
+                    updateListAction.postValue(getPosition(oldSelectedServer))
+                }
+
+                if (isRunning.value == true) {
+                    Log.d(AppConfig.TAG, "Service is running, restarting with new server.")
+                    MessageUtil.sendMsg2Service(getApplication(), AppConfig.MSG_STATE_RESTART, "")
+                }
+            } else {
+                Log.d(AppConfig.TAG, "Current selected server $oldSelectedServer already has the lowest ping or is the optimal choice.")
+            }
+        } else {
+            Log.d(AppConfig.TAG, "No server with a valid (non-negative) ping found for auto-selection.")
+        }
+    }
+
 
     fun testCurrentServerRealPing() {
         MessageUtil.sendMsg2Service(getApplication(), AppConfig.MSG_MEASURE_DELAY, "")
@@ -313,7 +418,25 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 AppConfig.MSG_MEASURE_CONFIG_SUCCESS -> {
                     val resultPair = intent.serializable<Pair<String, Long>>("content") ?: return
                     MmkvManager.encodeServerTestDelayMillis(resultPair.first, resultPair.second)
-                    updateListAction.value = getPosition(resultPair.first)
+                    updateListAction.value = getPosition(resultPair.first) // Update UI for this server
+
+                    var allDone = false
+                    synchronized(testCompletionLock) { // Synchronize access to counters
+                        if (totalServersToTest > 0) { // Ensure we are in a testing cycle
+                            testedServerCount++
+                            Log.d(AppConfig.TAG, "Ping test completed for a server. Count: $testedServerCount/$totalServersToTest")
+                            if (testedServerCount >= totalServersToTest) {
+                                allDone = true
+                                // Reset counters for the next potential batch test
+                                totalServersToTest = 0
+                                testedServerCount = 0
+                            }
+                        }
+                    }
+                    if (allDone) {
+                        Log.d(AppConfig.TAG, "All ping tests completed. Attempting auto-selection.")
+                        autoSelectLowestPingServer()
+                    }
                 }
             }
         }
