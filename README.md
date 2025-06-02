@@ -5,7 +5,7 @@
 
 ### GitHub Actions
 
-## APP_KEYSTORE_ALIAS
+#### APP_KEYSTORE_ALIAS
 ```
 APP_KEYSTORE_ALIAS
 ```
