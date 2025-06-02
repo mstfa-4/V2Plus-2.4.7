@@ -3,24 +3,6 @@
 ### To Make New Android APP
 [Username:](https://github.com/mustafa137608064/V2Plus---v2rayNG-1.9.45/edit/master/V2rayNG/app/src/main/res/values/strings.xml)
 
-### Changed Items
-[App Name](https://github.com/mustafa137608064/v2rayNG/blob/master/V2rayNG/app/src/main/res/values/strings.xml)
-
-[Package Name](https://github.com/mustafa137608064/v2rayNG/blob/master/V2rayNG/app/build.gradle.kts)
-
-[Strings line24](https://github.com/mustafa137608064/v2rayNG/blob/master/V2rayNG/app/src/main/res/values/strings.xml)
-
-[Strings-fa line23](https://github.com/mustafa137608064/v2rayNG/blob/master/V2rayNG/app/src/main/res/values-fa/strings.xml)
-
-[Strings-ar line23](https://github.com/mustafa137608064/v2rayNG/blob/master/V2rayNG/app/src/main/res/values-ar/strings.xml)
-
-[Overflow Menu](https://github.com/mustafa137608064/v2rayNG/blob/master/V2rayNG/app/src/main/res/menu/menu_main.xml)
-
-[Dot Menu Left line292-314](https://github.com/mustafa137608064/v2rayNG/blob/master/V2rayNG/app/src/main/java/com/v2ray/ang/ui/MainActivity.kt)
-
-[Telegram Channel1](https://github.com/mustafa137608064/v2rayNG/blob/master/V2rayNG/app/src/main/res/menu/menu_drawer.xml)
-[ - Telegram Channel2 add link](https://github.com/mustafa137608064/v2rayNG/blob/master/V2rayNG/app/src/main/java/com/v2ray/ang/ui/MainActivity.kt)
-[ - Telegram Channel3 deactive unuse options onNavigationItemSelected](https://github.com/mustafa137608064/v2rayNG/blob/master/V2rayNG/app/src/main/java/com/v2ray/ang/ui/MainActivity.kt)
 
 ### APP_KEYSTORE_ALIAS
 mustafa
@@ -29,3 +11,14 @@ MIIKtgIBAzCCCmAGCSqGSIb3DQEHAaCCClEEggpNMIIKSTCCBbAGCSqGSIb3DQEHAaCCBaEEggWdMIIF
 ### APP_KEYSTORE_PASSWORD
 ### APP_KEY_PASSWORD
 mustafa1234
+
+
+* `**APP_KEYSTORE_ALIAS**`:
+* `mustafa`
+
+  ```html
+<p>
+  <strong>APP_KEYSTORE_ALIAS:</strong> <code style="background-color: #f0f0f0; padding: 3px 5px; border-radius: 3px; border: 1px solid #ddd; cursor: text;" title="این متن را انتخاب و کپی کنید">mustafa</code>
+  <br>
+  <small>(متن بالا را انتخاب کرده و با Ctrl+C یا Cmd+C کپی کنید)</small>
+</p>
