@@ -3,6 +3,14 @@
 ### To Make New Android APP
 [Username:](https://github.com/mustafa137608064/V2Plus---v2rayNG-1.9.45/edit/master/V2rayNG/app/src/main/res/values/strings.xml)
 
+### GitHub Actions
+<p>APP_KEYSTORE_ALIAS</p>
+```
+APP_KEYSTORE_ALIAS
+```
+```
+mustafa
+```
 
 ### APP_KEYSTORE_ALIAS
 mustafa
@@ -13,12 +21,4 @@ MIIKtgIBAzCCCmAGCSqGSIb3DQEHAaCCClEEggpNMIIKSTCCBbAGCSqGSIb3DQEHAaCCBaEEggWdMIIF
 mustafa1234
 
 
-* `**APP_KEYSTORE_ALIAS**`:
-* `mustafa`
 
-  ```html
-<p>
-  <strong>APP_KEYSTORE_ALIAS:</strong> <code style="background-color: #f0f0f0; padding: 3px 5px; border-radius: 3px; border: 1px solid #ddd; cursor: text;" title="این متن را انتخاب و کپی کنید">mustafa</code>
-  <br>
-  <small>(متن بالا را انتخاب کرده و با Ctrl+C یا Cmd+C کپی کنید)</small>
-</p>
