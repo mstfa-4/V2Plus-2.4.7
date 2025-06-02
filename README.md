@@ -4,7 +4,6 @@
 [Username:](https://github.com/mustafa137608064/V2Plus---v2rayNG-1.9.45/edit/master/V2rayNG/app/src/main/res/values/strings.xml)
 
 ### GitHub Actions
-<p>APP_KEYSTORE_ALIAS</p>
 ```
 APP_KEYSTORE_ALIAS
 ```
