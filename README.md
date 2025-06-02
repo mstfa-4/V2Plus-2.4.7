@@ -8,10 +8,6 @@
 ```
 APP_KEYSTORE_ALIAS
 ```
-<br>
-```
-mustafa
-```
 
 ### APP_KEYSTORE_ALIAS
 mustafa
