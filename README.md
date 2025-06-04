@@ -1,7 +1,7 @@
 # v2Plus
 
 ### To Make New Android APP
-[Username:](https://github.com/mustafa13760806/V2Plus---v2rayNG-1.9.45/edit/master/V2rayNG/app/src/main/res/values/strings.xml)
+[Username:](https://github.com/mustafa13760806/V2Plus-v2rayNG-1.9.45/edit/master/V2rayNG/app/src/main/res/values/strings.xml)
 
 ### GitHub Actions
 
