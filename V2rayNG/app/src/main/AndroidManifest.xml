@@ -143,6 +143,9 @@
                 <data android:host="install-sub" />
             </intent-filter>
         </activity>
+        <activityAdd commentMore actions
+            android:name=".ui.CheckUpdateActivity"
+            android:exported="false" />
         <activity
             android:name=".ui.AboutActivity"
             android:exported="false" />
