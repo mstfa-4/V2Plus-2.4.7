@@ -831,6 +831,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                 val aboutusUrl = "http://v2plusapp.wuaze.com/about/"
                 WebViewDialogFragment.newInstance(aboutusUrl).show(supportFragmentManager, "WebViewDialog")
             }
+            R.id.check_for_update -> startActivity(Intent(this, CheckUpdateActivity::class.java))
         }
         binding.drawerLayout.closeDrawer(GravityCompat.START)
         return true
