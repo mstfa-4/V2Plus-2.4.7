@@ -816,7 +816,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.nav_check_update -> {
-                val updateUrl = "http://v2plusapp.wuaze.com/update-1-9-46/"
+                val updateUrl = "http://v2plusapp.wuaze.com/update-1-10-4/"
                 WebViewDialogFragment.newInstance(updateUrl).show(supportFragmentManager, "WebViewDialog")
             }
             R.id.nav_tutorial_web -> {
