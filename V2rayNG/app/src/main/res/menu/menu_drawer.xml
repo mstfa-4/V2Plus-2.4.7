@@ -31,8 +31,7 @@
         <item
             android:id="@+id/check_for_update"
             android:icon="@drawable/ic_check_update_24dp"
-            android:title="@string/update_check_for_update"
-            android:visible="false" />
+            android:title="@string/update_check_for_update" />
         <item
         android:id="@+id/nav_tutorial_web"
         android:icon="@drawable/ic_file_24dp"
