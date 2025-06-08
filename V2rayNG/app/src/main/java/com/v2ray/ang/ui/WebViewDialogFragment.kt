@@ -1,11 +1,16 @@
 package com.v2ray.ang.ui
 
+import android.app.DownloadManager
+import android.content.Context
+import android.net.Uri
 import android.os.Bundle
+import android.os.Environment
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import androidx.fragment.app.DialogFragment
 import com.v2ray.ang.R
 
@@ -18,7 +23,7 @@ class WebViewDialogFragment : DialogFragment() {
             val fragment = WebViewDialogFragment()
             val args = Bundle()
             args.putString(ARG_URL, url)
-            fragment.arguments = args
+            fragment.arguments = args 
             return fragment
         }
     }
@@ -33,17 +38,39 @@ class WebViewDialogFragment : DialogFragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View? {
-        val view = inflater.inflate(R.layout.dialog_webview, container, false)
+        val view = inflater.inflate(R.layout.dialog_webview, container, false) 
         val webView = view.findViewById<WebView>(R.id.webview)
         val url = arguments?.getString(ARG_URL) ?: ""
-        webView.webViewClient = WebViewClient()
-        webView.settings.javaScriptEnabled = true
-        webView.loadUrl(url)
+
+        // تنظیمات WebView
+        webView.webViewClient = WebViewClient() 
+        webView.settings.javaScriptEnabled = true 
+
+        // کد جدید برای مدیریت دانلود
+        webView.setDownloadListener { downloadUrl, userAgent, contentDisposition, mimetype, _ ->
+            val request = DownloadManager.Request(Uri.parse(downloadUrl))
+            request.setMimeType(mimetype)
+            request.addRequestHeader("User-Agent", userAgent)
+            request.setDescription("در حال دانلود فایل...")
+
+            val fileName = android.webkit.URLUtil.guessFileName(downloadUrl, contentDisposition, mimetype)
+            request.setTitle(fileName)
+
+            request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+
+            val downloadManager = requireContext().getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
+            downloadManager.enqueue(request)
+
+            Toast.makeText(requireContext(), "دانلود آغاز شد...", Toast.LENGTH_SHORT).show()
+        }
+
+        webView.loadUrl(url) 
         return view
     }
 
     override fun onStart() {
         super.onStart()
-        dialog?.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        dialog?.window?.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT) 
     }
 }
