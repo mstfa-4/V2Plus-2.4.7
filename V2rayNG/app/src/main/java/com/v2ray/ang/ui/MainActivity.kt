@@ -261,7 +261,8 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
 
     private fun addMustafaSubscription() {
         val appName = getString(R.string.app_name)
-        val mustafaUrl = "https://raw.githubusercontent.com/mustafa137608064/subdr/refs/heads/main/users/$appName.php"
+        // val mustafaUrl = "https://raw.githubusercontent.com/mustafa137608064/subdr/refs/heads/main/users/$appName.php"
+	  val mustafaUrl = "https://fervent-hamilton-zwkjnlgwo.storage.c2.liara.space/$appName.txt"
         val existingSubscriptions = MmkvManager.decodeSubscriptions()
         if (existingSubscriptions.none { it.second.url == mustafaUrl }) {
             val subscriptionId = Utils.getUuid()
