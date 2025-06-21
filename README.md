@@ -4,7 +4,7 @@
 [Username:](https://github.com/mustafa137608061/V2Plus-v2rayNG-1.10.4/edit/master/V2rayNG/app/src/main/res/values/strings.xml)
 
 ### Last Update From V2rayNG/2dust commits
-[Cloudflare DNS Hosts (#4661) - Commits on Jun 15, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
+[up 1.10.7 - Commits on Jun 19, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
 
 #### Update SubModules
 ```
