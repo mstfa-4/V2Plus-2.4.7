@@ -63,8 +63,8 @@ class MainRecyclerAdapter(
             val profile = mainViewModel.serversCache[position].profile
             val isCustom = profile.configType == EConfigType.CUSTOM
 
-            // holder.itemView.setBackgroundColor(Color.TRANSPARENT)
-			holder.itemView.setBackgroundColor(ContextCompat.getColor(holder.itemView.context, R.color.colorMain))
+            holder.itemView.setBackgroundColor(Color.TRANSPARENT)
+		//	holder.itemView.setBackgroundColor(ContextCompat.getColor(holder.itemView.context, R.color.colorMain))
 
             // Name address
             holder.itemMainBinding.tvName.text = profile.remarks
