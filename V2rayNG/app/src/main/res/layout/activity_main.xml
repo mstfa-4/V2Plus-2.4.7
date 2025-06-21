@@ -123,7 +123,9 @@
         android:layout_height="match_parent"
         android:layout_gravity="start"
         app:headerLayout="@layout/nav_header"
-        app:itemIconTint="@color/colorAccent"
+		android:background="@color/colorMain"
+        app:itemIconTint="@color/colorAccent2"
+        app:itemTextColor="@color/colorAccent2"
         app:menu="@menu/menu_drawer">
 
     </com.google.android.material.navigation.NavigationView>
