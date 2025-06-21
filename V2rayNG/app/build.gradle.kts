@@ -72,6 +72,9 @@ android {
         jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
+    // === شروع بخش اصلاح‌شده ===
+    val appName = project.findProperty("appName") as? String ?: "v2rayNG"
+
     applicationVariants.all {
         val variant = this
         val versionCodes = mapOf(
@@ -82,12 +85,14 @@ android {
             .map { it as com.android.build.gradle.internal.api.ApkVariantOutputImpl }
             .forEach { output ->
                 val abi = output.getFilter("ABI") ?: "universal"
-                output.outputFileName = "v2rayNG_${variant.versionName}-fdroid_${abi}.apk"
+                output.outputFileName = "${appName}_${variant.versionName}-fdroid_${abi}.apk"
                 if (versionCodes.containsKey(abi)) {
                     output.versionCodeOverride = (100 * variant.versionCode + versionCodes[abi]!!).plus(5000000)
                 }
             }
     }
+
+    // === پایان بخش اصلاح‌شده ===
 
     buildFeatures {
         viewBinding = true
