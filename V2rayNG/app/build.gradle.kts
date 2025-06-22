@@ -73,7 +73,7 @@ android {
     }
 
     // === شروع بخش اصلاح‌شده ===
-    val appName = project.findProperty("appName") as? String ?: "v2rayNG"
+    val appName = project.findProperty("appName") as? String ?: "v2plusFree"
 
     applicationVariants.all {
         val variant = this
