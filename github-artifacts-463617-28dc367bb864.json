@@ -1,0 +1,13 @@
+{
+  "type": "service_account",
+  "project_id": "github-artifacts-463617",
+  "private_key_id": "28dc367bb8645afbf41b4a2f5c22303c79849165",
+  "private_key": "-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQDhIooAxBu+11X1\nEUlsxTeqp3ntHbl5+37aT+J/VySs+CKmFWN1CAJEfQ8ZjEqH0pQrT3VFyI4O+vp7\ntvovsp9BzeLsjWEP9hdFJ9sekhzo/xFo1gqGfRtBqIDsuYC78/F4X33k7RidoY88\ntDxPJJHB2lKd/+UAesRqMrs1tLDtAbyZTcudYu1MdF0paWybpWxTlJPmfGStASMa\npvHAMf7XeepJy+6FmJwHbRZeZOXqplN+UyMTEf4JmqMpOhMutDtfqIWbGXXEnea+\n8BQZ3nHHiNBglR7isFvoSbApcspHj5EbMsHOjywvyP2VcB79jHMQoM24AyaMwSRG\nlpf0XP4RAgMBAAECggEAFDFgYQ7gkYlH6kS5f2TgXXv1tCkGh0827VwylmBZvPKT\n963ob0lKHBwpcWMDa6jyuusUENpwX3NEaeSbY7wo4PfsrXHwLZnRiYA4fPFMYDDs\nk1N2EI0CbQJbmfVOJiLhsChvJswwo9wnTaG5h7xhycThbyQnb+0TAUF5SCkOS3Ds\nKq/m5VqbS7Ui1Gpselx/TUX9JihlG8MzygTN2hXN/n5f4jVN5hw/1qzttaMrBR/q\nxT3yJ+aO8RjFDZOKUHmNzCKXxhWgmXhcK2eb1x+08aTT51FparHHf2+XQY/QyL9D\nZiffr5vfJ6mBqkP1taBFvXp3/qWEbu8AWf7lz//gvwKBgQD6Rq5OcYY5KpnoUmnr\nrLe0E+qQpGtMyM5AxZAMJ3icG571DC/2WsVYMfmJuT9hazmC+Ep3ej/zCrHCynW7\nnP+5VmLFfkmoW1HvR8nmQcJQHt+G1P+Xg7GhQCc8POUrsG12bWycGFiqXz59Yn2a\n7f2hJTzFgoO8SrtHsBmOsK2DdwKBgQDmSKlOW34GRwqmtfJC8qVhtVVf73pHdsj+\nsGAiLG9f49dBFMPHETfTkeKHk2eklQO7BjPIcRBIwGXEVH37oeH+C/SkA7HCOp59\nXa50OD8kvjFS8iecQaPwTzqHNeH4T1g3m4HLLWFksSmqWDMjrb4+34dNYnxBD5CN\nSfOCsGUctwKBgQDabUeBRMj9KXYLcanpuuLVMjCcrjLLX9HKa+ItCWHU9LJFca6G\nVnA3ad48WcW8EyWtbV8oaTRYvHOp6qLX68yvh3pKnM5SNekLaV8HK0sYO+mftlOf\ne5tSfTgA9bCY8bCHFDcfAIyZnOhf685todmig2pHgoHQmnRau5GCnCXDPwKBgAOD\niFHRw5KE8vyoOhIbcbqT8cGM/eipP1fjiRP8aZak+1va3UHkWV25FCPNc/9m5q+r\n4I5ma0Ew7lyYjXORfMlLlWgLRmMYUeLH0ymi0hPVcxs45rHTrpS0IMh/YftP+qCe\nltRq1Nmcem5G+kDJHeYHsyDTJ+I2QpZlUnnkBybxAoGAJg1tCINOs7WQhQypa8BO\nQCRzdldspCNhb8Ay03JwjO9X+W/13pnAdGN4M379bi5nBF95ONLiWY0nZMTsyK3J\n4MKbHcsBQccS10TPwTmxMrrRMvUQRyNLn3+l72ARiu9LoDs29m2lCPh5FPLTMKuM\np5Abww0gHA378ASOR5VOiJo=\n-----END PRIVATE KEY-----\n",
+  "client_email": "github-artifacts@github-artifacts-463617.iam.gserviceaccount.com",
+  "client_id": "116510718399022707715",
+  "auth_uri": "https://accounts.google.com/o/oauth2/auth",
+  "token_uri": "https://oauth2.googleapis.com/token",
+  "auth_provider_x509_cert_url": "https://www.googleapis.com/oauth2/v1/certs",
+  "client_x509_cert_url": "https://www.googleapis.com/robot/v1/metadata/x509/github-artifacts%40github-artifacts-463617.iam.gserviceaccount.com",
+  "universe_domain": "googleapis.com"
+}
