@@ -8,6 +8,8 @@ plugins {
 android {
     namespace = "com.v2ray.ang"
     compileSdk = 35
+    configurations.create("playstoreImplementation") {
+    extendsFrom(configurations.getByName("implementation"))
 
     defaultConfig {
         applicationId = "com.v2plus.ang"
