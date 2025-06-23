@@ -55,10 +55,6 @@ android {
             dimension = "distribution"
             buildConfigField("String", "DISTRIBUTION", "\"F-Droid\"")
         }
-        create("googlePlay") {
-            dimension = "distribution"
-            buildConfigField("String", "DISTRIBUTION", "\"GooglePlay\"")
-        }
     }
 
     sourceSets {
@@ -89,7 +85,7 @@ android {
             .map { it as com.android.build.gradle.internal.api.ApkVariantOutputImpl }
             .forEach { output ->
                 val abi = output.getFilter("ABI") ?: "universal"
-                output.outputFileName = "${appName}_${variant.versionName}-${variant.flavorName}_${abi}.apk"
+                output.outputFileName = "${appName}_${variant.versionName}-fdroid_${abi}.apk"
                 if (versionCodes.containsKey(abi)) {
                     output.versionCodeOverride = (100 * variant.versionCode + versionCodes[abi]!!).plus(5000000)
                 }
@@ -184,9 +180,4 @@ dependencies {
     implementation("com.google.firebase:firebase-messaging")
     implementation("com.github.bumptech.glide:glide:4.16.0")
 
-    // Google Play Libraries
-    "googlePlayImplementation"(platform("com.google.firebase:firebase-bom:33.13.0"))
-    "googlePlayImplementation"("com.google.firebase:firebase-analytics")
-    "googlePlayImplementation"("com.google.firebase:firebase-messaging")
-    "googlePlayImplementation"("com.google.firebase:firebase-inapp-messaging-display")
 }
