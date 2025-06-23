@@ -11,7 +11,7 @@ on:
         description: 'The base name for the output APK files.'
         required: false
         type: string
-        default: 'v2rayNG'
+        default: 'v2plus'
 
   push:
     branches:
