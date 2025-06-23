@@ -177,6 +177,7 @@ dependencies {
     // Import the Firebase BoM
     implementation(platform("com.google.firebase:firebase-bom:33.13.0"))
     implementation("com.google.firebase:firebase-analytics")
-implementation("com.google.firebase:firebase-messaging")
-implementation("com.github.bumptech.glide:glide:4.16.0")
+    implementation("com.google.firebase:firebase-messaging")
+    implementation 'com.google.firebase:firebase-inapp-messaging-display'
+    implementation("com.github.bumptech.glide:glide:4.16.0")
 }
