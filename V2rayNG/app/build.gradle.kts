@@ -8,8 +8,14 @@ plugins {
 android {
     namespace = "com.v2ray.ang"
     compileSdk = 35
+
+    // ==========================================================
+    //  بخش اصلاح شده:
+    //  بلوک configurations.create در اینجا باز و بلافاصله بسته می‌شود.
+    // ==========================================================
     configurations.create("playstoreImplementation") {
-    extendsFrom(configurations.getByName("implementation"))
+        extendsFrom(configurations.getByName("implementation"))
+    }
 
     defaultConfig {
         applicationId = "com.v2plus.ang"
