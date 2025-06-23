@@ -204,6 +204,6 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:33.13.0"))
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-messaging")
-    add("playstoreImplementation", "com.google.firebase:firebase-inapp-messaging-display")
+    add("playstoreImplementation", "com.google.firebase:firebase-in-app-messaging-display:21.0.1")
     implementation("com.github.bumptech.glide:glide:4.16.0")
 }
