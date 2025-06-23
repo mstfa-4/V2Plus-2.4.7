@@ -201,9 +201,9 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     // Import the Firebase BoM
-    implementation(platform("com.google.firebase:firebase-bom:33.13.0"))
+    implementation(platform("com.google.firebase:firebase-bom:33.2.0"))
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-messaging")
-    add("playstoreImplementation", "com.google.firebase:firebase-in-app-messaging-display-ktx:21.0.1")
+    add("playstoreImplementation", "com.google.firebase:firebase-in-app-messaging-display-ktx")
     implementation("com.github.bumptech.glide:glide:4.16.0")
 }
