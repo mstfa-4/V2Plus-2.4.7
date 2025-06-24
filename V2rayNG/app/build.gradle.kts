@@ -182,11 +182,12 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
 // --- وابستگی‌های مخصوص نسخه گوگل پلی ---
-"googleImplementation"(platform("com.google.firebase:firebase-bom:33.13.0"))
+// --- وابستگی‌های مخصوص نسخه گوگل پلی ---
+"googleImplementation"(platform("com.google.firebase:firebase-bom:33.15.0")) // به‌روزرسانی نسخه
 "googleImplementation"("com.google.firebase:firebase-analytics")
 "googleImplementation"("com.google.firebase:firebase-messaging")
-// کتابخانه‌های صحیح و جدید برای In-App Messaging
-"googleImplementation"("com.google.firebase:firebase-inapp-messaging-ktx")
+// وابستگی صحیح و جدید برای In-App Messaging طبق مستندات
+"googleImplementation"("com.google.firebase:firebase-inappmessaging-display")
 
 implementation("com.github.bumptech.glide:glide:4.16.0")
 }
