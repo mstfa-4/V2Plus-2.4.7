@@ -181,7 +181,7 @@ dependencies {
     testImplementation(libs.mockito.kotlin)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
-    // --- وابستگی‌های مخصوص نسخه گوگل پلی ---
+// --- وابستگی‌های مخصوص نسخه گوگل پلی ---
 "googleImplementation"(platform("com.google.firebase:firebase-bom:33.13.0"))
 "googleImplementation"("com.google.firebase:firebase-analytics")
 "googleImplementation"("com.google.firebase:firebase-messaging")
