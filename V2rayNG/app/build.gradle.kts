@@ -34,6 +34,9 @@ plugins {
 android {
     namespace = "com.v2ray.ang"
     compileSdk = 35
+    // *** خطای اصلی در اینجا رفع شده است ***
+    // ndkVersion به داخل بلوک android منتقل شد
+    ndkVersion = "29.0.13113456"
 
     defaultConfig {
         applicationId = "com.v2plus.ang"
