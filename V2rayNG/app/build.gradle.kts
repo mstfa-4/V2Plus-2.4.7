@@ -182,17 +182,15 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     // --- وابستگی‌های مخصوص نسخه گوگل پلی ---
-// --- وابستگی‌های مخصوص نسخه گوگل پلی ---
-    "googleImplementation"(platform("com.google.firebase:firebase-bom:33.13.0"))
-    "googleImplementation"("com.google.firebase:firebase-analytics")
-    "googleImplementation"("com.google.firebase:firebase-messaging")
-    // کتابخانه‌های صحیح و جدید برای In-App Messaging
-    "googleImplementation"("com.google.firebase:firebase-inapp-messaging-ktx")
-    // خط زیر باید حذف شود
-    // "googleImplementation"("com.google.firebase:firebase-inapp-messaging-display-ktx")
+"googleImplementation"(platform("com.google.firebase:firebase-bom:33.13.0"))
+"googleImplementation"("com.google.firebase:firebase-analytics")
+"googleImplementation"("com.google.firebase:firebase-messaging")
+// کتابخانه‌های صحیح و جدید برای In-App Messaging
+"googleImplementation"("com.google.firebase:firebase-inapp-messaging-ktx")
 
-    implementation("com.github.bumptech.glide:glide:4.16.0")
+implementation("com.github.bumptech.glide:glide:4.16.0")
 }
+
 // این بخش برای حل خطای بیلد F-Droid اضافه شده است
 android.applicationVariants.all {
     val variant = this
