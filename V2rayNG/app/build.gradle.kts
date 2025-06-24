@@ -9,10 +9,7 @@ android {
     namespace = "com.v2ray.ang"
     compileSdk = 35
 
-    // ==========================================================
-    //  بخش اصلاح شده:
-    //  بلوک configurations.create در اینجا باز و بلافاصله بسته می‌شود.
-    // ==========================================================
+    // پیکربندی دستی که در مرحله قبل ایجاد شد
     configurations.create("playstoreImplementation") {
         extendsFrom(configurations.getByName("implementation"))
     }
@@ -212,6 +209,13 @@ dependencies {
     implementation(platform("com.google.firebase:firebase-bom:33.2.0"))
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-messaging")
-    add("playstoreImplementation", "com.google.firebase:firebase-in-app-messaging-display-ktx")
+
+    // =======================================================================
+    //  تغییر نهایی:
+    //  نسخه را به صورت دستی و صریح مشخص می‌کنیم تا دیگر هیچ ابهامی وجود نداشته باشد.
+    //  نسخه 21.0.1 با Firebase BoM 33.2.0 سازگار است.
+    // =======================================================================
+    add("playstoreImplementation", "com.google.firebase:firebase-in-app-messaging-display-ktx:21.0.1")
+
     implementation("com.github.bumptech.glide:glide:4.16.0")
 }
