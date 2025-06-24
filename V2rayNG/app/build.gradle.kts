@@ -9,9 +9,6 @@ android {
     namespace = "com.v2ray.ang"
     compileSdk = 35
 
-    // پیکربندی دستی را نگه می‌داریم تا خطای Unresolved reference رخ ندهد
-    configurations.create("playstoreImplementation")
-
     defaultConfig {
         applicationId = "com.v2plus.ang"
         minSdk = 21
@@ -58,10 +55,6 @@ android {
             dimension = "distribution"
             buildConfigField("String", "DISTRIBUTION", "\"F-Droid\"")
         }
-        create("playstore") {
-            dimension = "distribution"
-            buildConfigField("String", "DISTRIBUTION", "\"Play Store\"")
-        }
     }
 
     sourceSets {
@@ -79,49 +72,27 @@ android {
         jvmTarget = JavaVersion.VERSION_17.toString()
     }
 
+    // === شروع بخش اصلاح‌شده ===
+    val appName = project.findProperty("appName") as? String ?: "v2plusFree"
+
     applicationVariants.all {
         val variant = this
-        val isFdroid = variant.productFlavors.any { it.name == "fdroid" }
-        if (isFdroid) {
-            val versionCodes =
-                mapOf(
-                    "armeabi-v7a" to 2, "arm64-v8a" to 1, "x86" to 4, "x86_64" to 3, "universal" to 0
-                )
+        val versionCodes = mapOf(
+            "armeabi-v7a" to 2, "arm64-v8a" to 1, "x86" to 4, "x86_64" to 3, "universal" to 0
+        )
 
-            variant.outputs
-                .map { it as com.android.build.gradle.internal.api.ApkVariantOutputImpl }
-                .forEach { output ->
-                    val abi = output.getFilter("ABI") ?: "universal"
-                    output.outputFileName = "v2rayNG_${variant.versionName}-fdroid_${abi}.apk"
-                    if (versionCodes.containsKey(abi)) {
-                        output.versionCodeOverride =
-                            (100 * variant.versionCode + versionCodes[abi]!!).plus(5000000)
-                    } else {
-                        return@forEach
-                    }
+        variant.outputs
+            .map { it as com.android.build.gradle.internal.api.ApkVariantOutputImpl }
+            .forEach { output ->
+                val abi = output.getFilter("ABI") ?: "universal"
+                output.outputFileName = "${appName}_${variant.versionName}-fdroid_${abi}.apk"
+                if (versionCodes.containsKey(abi)) {
+                    output.versionCodeOverride = (100 * variant.versionCode + versionCodes[abi]!!).plus(5000000)
                 }
-        } else {
-            val versionCodes =
-                mapOf("armeabi-v7a" to 4, "arm64-v8a" to 4, "x86" to 4, "x86_64" to 4, "universal" to 4)
-
-            variant.outputs
-                .map { it as com.android.build.gradle.internal.api.ApkVariantOutputImpl }
-                .forEach { output ->
-                    val abi = if (output.getFilter("ABI") != null)
-                        output.getFilter("ABI")
-                    else
-                        "universal"
-
-                    output.outputFileName = "v2rayNG_${variant.versionName}_${abi}.apk"
-                    if (versionCodes.containsKey(abi)) {
-                        output.versionCodeOverride =
-                            (1000000 * versionCodes[abi]!!).plus(variant.versionCode)
-                    } else {
-                        return@forEach
-                    }
-                }
-        }
+            }
     }
+
+    // === پایان بخش اصلاح‌شده ===
 
     buildFeatures {
         viewBinding = true
@@ -203,18 +174,9 @@ dependencies {
     testImplementation(libs.mockito.kotlin)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
-    // Import the Firebase BoM for the main build
-    implementation(platform("com.google.firebase:firebase-bom:33.2.0"))
+    // Import the Firebase BoM
+    implementation(platform("com.google.firebase:firebase-bom:33.13.0"))
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-messaging")
-
-    // =======================================================================
-    //  آخرین راه‌حل: حذف تمام ابهامات و تعریف صریح نسخه
-    //  از آنجایی که BoM به این پیکربندی اعمال نمی‌شود، نسخه را مستقیماً وارد می‌کنیم.
-    //  نسخه 21.0.1 با Firebase BoM 33.2.0 سازگار است.
-    // =======================================================================
-    add("playstoreImplementation", "com.google.firebase:firebase-in-app-messaging-display-ktx:21.0.1")
-
-
     implementation("com.github.bumptech.glide:glide:4.16.0")
 }
