@@ -9,10 +9,8 @@ android {
     namespace = "com.v2ray.ang"
     compileSdk = 35
 
-    // پیکربندی دستی که در مرحله قبل ایجاد شد
-    configurations.create("playstoreImplementation") {
-        extendsFrom(configurations.getByName("implementation"))
-    }
+    // پیکربندی دستی را نگه می‌داریم تا خطای Unresolved reference رخ ندهد
+    configurations.create("playstoreImplementation")
 
     defaultConfig {
         applicationId = "com.v2plus.ang"
@@ -205,17 +203,19 @@ dependencies {
     testImplementation(libs.mockito.kotlin)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
-    // Import the Firebase BoM
+    // Import the Firebase BoM for the main build
     implementation(platform("com.google.firebase:firebase-bom:33.2.0"))
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-messaging")
 
     // =======================================================================
-    //  تغییر نهایی:
-    //  نسخه را به صورت دستی و صریح مشخص می‌کنیم تا دیگر هیچ ابهامی وجود نداشته باشد.
-    //  نسخه 21.0.1 با Firebase BoM 33.2.0 سازگار است.
+    //  تغییر نهایی و کلیدی:
+    //  ما BoM را به صورت صریح به پیکربندی دستی خود اضافه می‌کنیم.
+    //  و سپس وابستگی را بدون نسخه (تا BoM آن را مدیریت کند) تعریف می‌کنیم.
     // =======================================================================
-    add("playstoreImplementation", "com.google.firebase:firebase-in-app-messaging-display-ktx:21.0.1")
+    add("playstoreImplementation", platform("com.google.firebase:firebase-bom:33.2.0"))
+    add("playstoreImplementation", "com.google.firebase:firebase-in-app-messaging-display-ktx")
+
 
     implementation("com.github.bumptech.glide:glide:4.16.0")
 }
