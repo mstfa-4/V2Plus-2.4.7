@@ -817,19 +817,19 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.nav_check_update -> {
-                val updateUrl = "http://v2plusapp.wuaze.com/update-1-10-4/"
+                val updateUrl = "https://v2pgweb.storage.c2.liara.space/update1.10.7.html"
                 WebViewDialogFragment.newInstance(updateUrl).show(supportFragmentManager, "WebViewDialog")
             }
             R.id.nav_tutorial_web -> {
-                val tutorialUrl = "http://v2plusapp.wuaze.com/tutorial/"
+                val tutorialUrl = "https://v2pgweb.storage.c2.liara.space/tutorial.html"
                 WebViewDialogFragment.newInstance(tutorialUrl).show(supportFragmentManager, "WebViewDialog")
             }
             R.id.nav_report_problem -> {
-                val reportUrl = "http://v2plusapp.wuaze.com/report/"
+                val reportUrl = "https://v2pgweb.storage.c2.liara.space/contact.html"
                 WebViewDialogFragment.newInstance(reportUrl).show(supportFragmentManager, "WebViewDialog")
             }
             R.id.nav_about_us -> {
-                val aboutusUrl = "http://v2plusapp.wuaze.com/about/"
+                val aboutusUrl = "https://v2pgweb.storage.c2.liara.space/about.html"
                 WebViewDialogFragment.newInstance(aboutusUrl).show(supportFragmentManager, "WebViewDialog")
             }
             R.id.check_for_update -> startActivity(Intent(this, CheckUpdateActivity::class.java))
