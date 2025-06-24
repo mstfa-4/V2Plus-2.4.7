@@ -209,12 +209,11 @@ dependencies {
     implementation("com.google.firebase:firebase-messaging")
 
     // =======================================================================
-    //  تغییر نهایی و کلیدی:
-    //  ما BoM را به صورت صریح به پیکربندی دستی خود اضافه می‌کنیم.
-    //  و سپس وابستگی را بدون نسخه (تا BoM آن را مدیریت کند) تعریف می‌کنیم.
+    //  آخرین راه‌حل: حذف تمام ابهامات و تعریف صریح نسخه
+    //  از آنجایی که BoM به این پیکربندی اعمال نمی‌شود، نسخه را مستقیماً وارد می‌کنیم.
+    //  نسخه 21.0.1 با Firebase BoM 33.2.0 سازگار است.
     // =======================================================================
-    add("playstoreImplementation", platform("com.google.firebase:firebase-bom:33.2.0"))
-    add("playstoreImplementation", "com.google.firebase:firebase-in-app-messaging-display-ktx")
+    add("playstoreImplementation", "com.google.firebase:firebase-in-app-messaging-display-ktx:21.0.1")
 
 
     implementation("com.github.bumptech.glide:glide:4.16.0")
