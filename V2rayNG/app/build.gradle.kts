@@ -1,3 +1,29 @@
+// Import مورد نیاز برای پارس کردن XML
+import javax.xml.parsers.DocumentBuilderFactory
+
+// تابع کمکی برای خواندن نام اپلیکیشن از فایل strings.xml
+// این تابع باید خارج و قبل از بلوک plugins یا android تعریف شود
+fun getAppNameFromStringsXml(): String {
+    val stringsFile = file("src/main/res/values/strings.xml")
+    try {
+        if (!stringsFile.exists()) return "AppNameFromXml" // نام پیش‌فرض اگر فایل وجود نداشت
+        val docBuilder = DocumentBuilderFactory.newInstance().newDocumentBuilder()
+        val doc = docBuilder.parse(stringsFile)
+        val nodeList = doc.getElementsByTagName("string")
+        for (i in 0 until nodeList.length) {
+            val node = nodeList.item(i)
+            if (node.attributes.getNamedItem("name")?.nodeValue == "app_name") {
+                // فاصله‌ها با آندرلاین جایگزین می‌شوند تا نام فایل معتبر باشد
+                return node.textContent.replace(" ", "_")
+            }
+        }
+    } catch (e: Exception) {
+        // در صورت بروز خطا، یک نام پیش‌فرض بازگردانده می‌شود
+        println("Warning: Could not parse strings.xml. ${e.message}")
+    }
+    return "AppNameFallback" // نام پیش‌فرض اگر app_name در فایل پیدا نشد
+}
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -73,25 +99,26 @@ android {
     }
 
     // === شروع بخش اصلاح‌شده ===
-    val appName = project.findProperty("app_name") as? String ?: "v2plus"
-
     applicationVariants.all {
         val variant = this
         val versionCodes = mapOf(
             "armeabi-v7a" to 2, "arm64-v8a" to 1, "x86" to 4, "x86_64" to 3, "universal" to 0
         )
 
+        // خواندن نام اپلیکیشن از تابع کمکی که بالاتر تعریف شد
+        val appNameFromXml = getAppNameFromStringsXml()
+
         variant.outputs
             .map { it as com.android.build.gradle.internal.api.ApkVariantOutputImpl }
             .forEach { output ->
                 val abi = output.getFilter("ABI") ?: "universal"
-                output.outputFileName = "${appName}_${variant.versionName}_${abi}.apk"
+                // استفاده از نام خوانده‌شده از XML برای نام فایل خروجی
+                output.outputFileName = "${appNameFromXml}_${variant.versionName}_${abi}.apk"
                 if (versionCodes.containsKey(abi)) {
                     output.versionCodeOverride = (100 * variant.versionCode + versionCodes[abi]!!).plus(5000000)
                 }
             }
     }
-
     // === پایان بخش اصلاح‌شده ===
 
     buildFeatures {
@@ -179,5 +206,5 @@ dependencies {
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-messaging")
     implementation("com.github.bumptech.glide:glide:4.16.0")
-implementation("com.google.firebase:firebase-inappmessaging-display")
+    implementation("com.google.firebase:firebase-inappmessaging-display")
 }
