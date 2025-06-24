@@ -152,97 +152,99 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
 
     private val disposables = CompositeDisposable()
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-    super.onCreate(savedInstanceState)
-    setContentView(binding.root)
-    title = getString(R.string.app_name)
-    setSupportActionBar(binding.toolbar)
-
-    // Process openUrl from Intent
-    intent.getStringExtra("openUrl")?.let { url ->
-        if (url.startsWith("http")) {
-            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            try {
-                startActivity(browserIntent)
-            } catch (e: Exception) {
-                toast("Cannot open URL: ${e.message}")
-            }
-        }
-    }
-
-    binding.fab.setOnClickListener {
-        if (isUpdatingServers) {
-            toast("لطفاً منتظر بمانید تا سرورها به‌روزرسانی شوند")
-            return@setOnClickListener
-        }
-        if (mainViewModel.isRunning.value == true) {
-            V2RayServiceManager.stopVService(this)
-        } else if ((MmkvManager.decodeSettingsString(AppConfig.PREF_MODE) ?: VPN) == VPN) {
-            val intent = VpnService.prepare(this)
-            if (intent == null) {
-                lifecycleScope.launch {
-                    startV2Ray()
-                }
-            } else {
-                requestVpnPermission.launch(intent)
-            }
-        } else {
-            lifecycleScope.launch {
-                startV2Ray()
-            }
-        }
-    }
-    binding.layoutTest.setOnClickListener {
-        if (mainViewModel.isRunning.value == true) {
-            setTestState(getString(R.string.connection_test_testing))
-            mainViewModel.testCurrentServerRealPing()
-        }
-    }
-
-    binding.recyclerView.setHasFixedSize(true)
-    if (MmkvManager.decodeSettingsBool(AppConfig.PREF_DOUBLE_COLUMN_DISPLAY, false)) {
-        binding.recyclerView.layoutManager = GridLayoutManager(this, 2)
-    } else {
-        binding.recyclerView.layoutManager = GridLayoutManager(this, 1)
-    }
-    addCustomDividerToRecyclerView(binding.recyclerView, this, R.drawable.custom_divider)
-    binding.recyclerView.adapter = adapter
-
-    mItemTouchHelper = ItemTouchHelper(SimpleItemTouchHelperCallback(adapter))
-    mItemTouchHelper?.attachToRecyclerView(binding.recyclerView)
-
-    val toggle = ActionBarDrawerToggle(
-        this, binding.drawerLayout, binding.toolbar, R.string.navigation_drawer_open, R.string.navigation_drawer_close
-    )
-    binding.drawerLayout.addDrawerListener(toggle)
-    toggle.syncState()
-    binding.navView.setNavigationItemSelectedListener(this)
-
-    // Add Mustafa subscription on startup
-    addMustafaSubscription()
-    initGroupTab()
-    setupViewModel()
-    migrateLegacy()
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            pendingAction = Action.POST_NOTIFICATIONS
-            requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-
-    onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-        override fun handleOnBackPressed() {
-            if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
-                binding.drawerLayout.closeDrawer(GravityCompat.START)
-            } else {
-                isEnabled = false
-                onBackPressedDispatcher.onBackPressed()
-                isEnabled = true
-            }
-        }
-    })
-}
+	override fun onCreate(savedInstanceState: Bundle?) {
+	    super.onCreate(savedInstanceState)
+	    setContentView(binding.root)
+	    title = getString(R.string.app_name)
+	    setSupportActionBar(binding.toolbar)
+	
+	    // Process openUrl from Intent
+	    intent.getStringExtra("openUrl")?.let { url ->
+	        if (url.startsWith("http")) {
+	            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+	            try {
+	                startActivity(browserIntent)
+	            } catch (e: Exception) {
+	                toast("Cannot open URL: ${e.message}")
+	            }
+	        }
+	    }
+	
+	    binding.fab.setOnClickListener {
+	        if (isUpdatingServers) {
+	            toast("لطفاً منتظر بمانید تا سرورها به‌روزرسانی شوند")
+	            return@setOnClickListener
+	        }
+	        if (mainViewModel.isRunning.value == true) {
+	            V2RayServiceManager.stopVService(this)
+	        } else if ((MmkvManager.decodeSettingsString(AppConfig.PREF_MODE) ?: VPN) == VPN) {
+	            val intent = VpnService.prepare(this)
+	            if (intent == null) {
+	                lifecycleScope.launch {
+	                    startV2Ray()
+	                }
+	            } else {
+	                requestVpnPermission.launch(intent)
+	            }
+	        } else {
+	            lifecycleScope.launch {
+	                startV2Ray()
+	            }
+	        }
+	    }
+	    binding.layoutTest.setOnClickListener {
+	        if (mainViewModel.isRunning.value == true) {
+	            setTestState(getString(R.string.connection_test_testing))
+	            mainViewModel.testCurrentServerRealPing()
+	        }
+	    }
+	
+	    binding.recyclerView.setHasFixedSize(true)
+	    if (MmkvManager.decodeSettingsBool(AppConfig.PREF_DOUBLE_COLUMN_DISPLAY, false)) {
+	        binding.recyclerView.layoutManager = GridLayoutManager(this, 2)
+	    } else {
+	        binding.recyclerView.layoutManager = GridLayoutManager(this, 1)
+	    }
+	    addCustomDividerToRecyclerView(binding.recyclerView, this, R.drawable.custom_divider)
+	    binding.recyclerView.adapter = adapter
+	
+	    mItemTouchHelper = ItemTouchHelper(SimpleItemTouchHelperCallback(adapter))
+	    mItemTouchHelper?.attachToRecyclerView(binding.recyclerView)
+	
+	    val toggle = ActionBarDrawerToggle(
+	        this, binding.drawerLayout, binding.toolbar, R.string.navigation_drawer_open, R.string.navigation_drawer_close
+	    )
+	    binding.drawerLayout.addDrawerListener(toggle)
+	    toggle.syncState()
+	    binding.navView.setNavigationItemSelectedListener(this)
+	
+	    // Add Mustafa subscription on startup
+	    addMustafaSubscription()
+	    initGroupTab()
+	    setupViewModel()
+	    migrateLegacy()
+	
+	    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+	        if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+	            pendingAction = Action.POST_NOTIFICATIONS
+	            requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+	        }
+	    }
+	    
+	    FirebaseHelper.getInstallationId()
+	
+	    onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+	        override fun handleOnBackPressed() {
+	            if (binding.drawerLayout.isDrawerOpen(GravityCompat.START)) {
+	                binding.drawerLayout.closeDrawer(GravityCompat.START)
+	            } else {
+	                isEnabled = false
+	                onBackPressedDispatcher.onBackPressed()
+	                isEnabled = true
+	            }
+	        }
+	    })
+	}
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
