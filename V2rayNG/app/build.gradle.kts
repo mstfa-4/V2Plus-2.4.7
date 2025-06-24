@@ -73,7 +73,7 @@ android {
     }
 
     // === شروع بخش اصلاح‌شده ===
-    val appName = project.findProperty("appName") as? String ?: "v2plus"
+    val appName = project.findProperty("app_name") as? String ?: "v2plus"
 
     applicationVariants.all {
         val variant = this
@@ -85,7 +85,7 @@ android {
             .map { it as com.android.build.gradle.internal.api.ApkVariantOutputImpl }
             .forEach { output ->
                 val abi = output.getFilter("ABI") ?: "universal"
-                output.outputFileName = "${appName}_${variant.versionName}-fdroid_${abi}.apk"
+                output.outputFileName = "${appName}_${variant.versionName}_${abi}.apk"
                 if (versionCodes.containsKey(abi)) {
                     output.versionCodeOverride = (100 * variant.versionCode + versionCodes[abi]!!).plus(5000000)
                 }
@@ -175,8 +175,9 @@ dependencies {
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     // Import the Firebase BoM
-    implementation(platform("com.google.firebase:firebase-bom:33.13.0"))
+    implementation(platform("com.google.firebase:firebase-bom:33.15.0"))
     implementation("com.google.firebase:firebase-analytics")
     implementation("com.google.firebase:firebase-messaging")
     implementation("com.github.bumptech.glide:glide:4.16.0")
+implementation("com.google.firebase:firebase-inappmessaging-display")
 }
