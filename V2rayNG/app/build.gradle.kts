@@ -187,8 +187,8 @@ dependencies {
     // --- وابستگی‌های مخصوص نسخه گوگل پلی ---
     "googleImplementation"(platform("com.google.firebase:firebase-bom:33.13.0"))
     "googleImplementation"("com.google.firebase:firebase-analytics")
-    "googleImplementation"("com.google.firebase:firebase-messaging")
-    "googleImplementation"("com.google.firebase:firebase-inapp-messaging-display")
+    "googleImplementation"("com.google.firebase:firebase-messaging")"
+"googleImplementation"("com.google.firebase:firebase-inapp-messaging-display:21.0.0")
 
     implementation("com.github.bumptech.glide:glide:4.16.0")
 }
