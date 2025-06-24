@@ -185,12 +185,12 @@ dependencies {
     "googleImplementation"(platform("com.google.firebase:firebase-bom:33.13.0"))
     "googleImplementation"("com.google.firebase:firebase-analytics")
     "googleImplementation"("com.google.firebase:firebase-messaging")
-    // نسخه صحیح جایگزین شد
-    "googleImplementation"("com.google.firebase:firebase-inapp-messaging-display:20.4.0")
+    // کتابخانه‌های صحیح و جدید برای In-App Messaging
+    "googleImplementation"("com.google.firebase:firebase-inapp-messaging-ktx")
+    "googleImplementation"("com.google.firebase:firebase-inapp-messaging-display-ktx")
 
     implementation("com.github.bumptech.glide:glide:4.16.0")
 }
-
 // این بخش برای حل خطای بیلد F-Droid اضافه شده است
 android.applicationVariants.all {
     val variant = this
