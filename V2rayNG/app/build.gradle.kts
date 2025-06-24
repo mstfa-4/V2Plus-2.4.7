@@ -2,7 +2,6 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     id("com.jaredsburrows.license")
-    // پلاگین google-services در اینجا باقی می‌ماند، اما تسک آن را در ادامه غیرفعال می‌کنیم
     id("com.google.gms.google-services")
 }
 
@@ -61,7 +60,6 @@ android {
         // طعم برای F-Droid (بدون سرویس‌های گوگل)
         create("fdroid") {
             dimension = "distribution"
-            // این پسوند باعث می‌شود پکیج نیم منحصر به فرد باشد
             applicationIdSuffix = ".fdroid"
             buildConfigField("String", "DISTRIBUTION", "\"F-Droid\"")
         }
@@ -168,7 +166,6 @@ dependencies {
     implementation(libs.lifecycle.livedata.ktx)
     implementation(libs.lifecycle.runtime.ktx)
 
-
     // Background Task Libraries
     implementation(libs.work.runtime.ktx)
     implementation(libs.work.multiprocess)
@@ -187,13 +184,13 @@ dependencies {
     // --- وابستگی‌های مخصوص نسخه گوگل پلی ---
     "googleImplementation"(platform("com.google.firebase:firebase-bom:33.13.0"))
     "googleImplementation"("com.google.firebase:firebase-analytics")
-    "googleImplementation"("com.google.firebase:firebase-messaging")"
-"googleImplementation"("com.google.firebase:firebase-inapp-messaging-display:21.0.0")
+    "googleImplementation"("com.google.firebase:firebase-messaging")
+    "googleImplementation"("com.google.firebase:firebase-inapp-messaging-display:21.0.0")
 
     implementation("com.github.bumptech.glide:glide:4.16.0")
 }
 
-// *** این بخش برای حل خطای بیلد F-Droid اضافه شده است ***
+// این بخش برای حل خطای بیلد F-Droid اضافه شده است
 android.applicationVariants.all {
     val variant = this
     if (variant.flavorName.contains("fdroid", ignoreCase = true)) {
