@@ -1,3 +1,4 @@
+// Top-level build file where you can add configuration options common to all sub-projects/modules.
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -10,12 +11,14 @@ android {
     compileSdk = 35
 
     defaultConfig {
+        // شناسه اپلیکیشن برای نسخه گوگل پلی
         applicationId = "com.v2plus.ang"
         minSdk = 21
         targetSdk = 35
         versionCode = 657
         versionName = "1.10.7"
         multiDexEnabled = true
+
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')
         splits {
@@ -49,13 +52,24 @@ android {
         }
     }
 
+    // --- بخش اصلاح شده برای جداسازی نسخه‌ها ---
     flavorDimensions.add("distribution")
     productFlavors {
+        // طعم برای گوگل پلی (با سرویس‌های گوگل)
+        create("google") {
+            dimension = "distribution"
+            // شناسه اپلیکیشن اصلی برای این نسخه باقی می‌ماند
+        }
+        // طعم برای F-Droid (بدون سرویس‌های گوگل)
         create("fdroid") {
             dimension = "distribution"
+            // یک پسوند به شناسه اضافه می‌شود تا با نسخه گوگل پلی تداخل نداشته باشد
+            applicationIdSuffix = ".fdroid"
             buildConfigField("String", "DISTRIBUTION", "\"F-Droid\"")
         }
     }
+    // --- پایان بخش اصلاح شده ---
+
 
     sourceSets {
         getByName("main") {
@@ -85,7 +99,9 @@ android {
             .map { it as com.android.build.gradle.internal.api.ApkVariantOutputImpl }
             .forEach { output ->
                 val abi = output.getFilter("ABI") ?: "universal"
-                output.outputFileName = "${appName}_${variant.versionName}-fdroid_${abi}.apk"
+                // نام فایل خروجی بر اساس طعم (flavor) تغییر می‌کند
+                val flavorName = variant.flavorName
+                output.outputFileName = "${appName}_${variant.versionName}-${flavorName}_${abi}.apk"
                 if (versionCodes.containsKey(abi)) {
                     output.versionCodeOverride = (100 * variant.versionCode + versionCodes[abi]!!).plus(5000000)
                 }
@@ -174,10 +190,12 @@ dependencies {
     testImplementation(libs.mockito.kotlin)
     coreLibraryDesugaring(libs.desugar.jdk.libs)
 
-    // Import the Firebase BoM
-    implementation(platform("com.google.firebase:firebase-bom:33.13.0"))
-    implementation("com.google.firebase:firebase-analytics")
-    implementation("com.google.firebase:firebase-messaging")
-    implementation("com.google.firebase:firebase-inapp-messaging-display")
+    // --- وابستگی‌های مخصوص نسخه گوگل پلی ---
+    // این وابستگی‌ها فقط در بیلد google وجود خواهند داشت و در بیلد fdroid نادیده گرفته می‌شوند
+    "googleImplementation"(platform("com.google.firebase:firebase-bom:33.13.0"))
+    "googleImplementation"("com.google.firebase:firebase-analytics")
+    "googleImplementation"("com.google.firebase:firebase-messaging")
+    "googleImplementation"("com.google.firebase:firebase-inapp-messaging-display") // وابستگی جدید
+
     implementation("com.github.bumptech.glide:glide:4.16.0")
 }
