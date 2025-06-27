@@ -131,6 +131,11 @@ jobs:
         chmod +x gradlew
         ./gradlew assembleRelease -PappName=${{ github.event.inputs.app_name || 'v2rayNG' }} -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.APP_KEY_PASSWORD }}
 
+     - name: List Files After Build
+      run: |
+        echo "Listing all files in the workspace..."
+        ls -R ${{ github.workspace }}
+
     # --- بخش ۲: اطلاع‌رسانی و انتشار ---
 
     - name: Send APK to Telegram
