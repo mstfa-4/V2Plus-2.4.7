@@ -36,11 +36,24 @@ jobs:
     - name: Setup Android SDK
       uses: android-actions/setup-android@v3
 
+    # <<< منطق کش NDK اصلاح شد >>>
+    - name: Restore cached NDK
+      id: cache-ndk-restore
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ env.ANDROID_HOME }}/ndk/29.0.13113456
+        key: ${{ runner.os }}-ndk-29.0.13113456
+
     - name: Install NDK and Setup Gradle
+      if: steps.cache-ndk-restore.outputs.cache-hit != 'true' # فقط در صورت نبود کش اجرا می‌شود
       run: |
         echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "ndk;29.0.13113456"
         echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.13113456" >> $GITHUB_ENV
         sed -i '10i\ndkVersion = "29.0.13113456"' ${{ github.workspace }}/V2rayNG/app/build.gradle.kts
+    
+    # <<< این متغیر را اینجا ست می‌کنیم تا در ادامه در دسترس باشد >>>
+    - name: Set NDK_HOME Environment Variable
+      run: echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.13113456" >> $GITHUB_ENV
 
     - name: Restore cached libtun2socks
       id: cache-libtun2socks-restore
@@ -110,7 +123,18 @@ jobs:
     - name: Copy libhysteria2
       run: |
         cp -r ${{ github.workspace }}/hysteria/libs ${{ github.workspace }}/V2rayNG/app
+    
+    - name: Cache Gradle Dependencies
+      uses: actions/cache@v4
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+        restore-keys: |
+          ${{ runner.os }}-gradle-
 
+    # <<< مراحل تکراری Setup Java حذف و در یک مرحله ادغام شد >>>
     - name: Setup Java
       uses: actions/setup-java@v4
       with:
