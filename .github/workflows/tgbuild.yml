@@ -36,24 +36,22 @@ jobs:
     - name: Setup Android SDK
       uses: android-actions/setup-android@v3
 
-    # <<< منطق کش NDK اصلاح شد >>>
     - name: Restore cached NDK
       id: cache-ndk-restore
       uses: actions/cache/restore@v4
       with:
-        path: ${{ env.ANDROID_HOME }}/ndk/29.0.13113456
+        path: /usr/local/lib/android/sdk/ndk/29.0.13113456
         key: ${{ runner.os }}-ndk-29.0.13113456
 
     - name: Install NDK and Setup Gradle
-      if: steps.cache-ndk-restore.outputs.cache-hit != 'true' # فقط در صورت نبود کش اجرا می‌شود
+      if: steps.cache-ndk-restore.outputs.cache-hit != 'true'
       run: |
         echo "y" | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --install "ndk;29.0.13113456"
         echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.13113456" >> $GITHUB_ENV
         sed -i '10i\ndkVersion = "29.0.13113456"' ${{ github.workspace }}/V2rayNG/app/build.gradle.kts
     
-    # <<< این متغیر را اینجا ست می‌کنیم تا در ادامه در دسترس باشد >>>
     - name: Set NDK_HOME Environment Variable
-      run: echo "NDK_HOME=$ANDROID_HOME/ndk/29.0.13113456" >> $GITHUB_ENV
+      run: echo "NDK_HOME=/usr/local/lib/android/sdk/ndk/29.0.13113456" >> $GITHUB_ENV
 
     - name: Restore cached libtun2socks
       id: cache-libtun2socks-restore
@@ -134,7 +132,6 @@ jobs:
         restore-keys: |
           ${{ runner.os }}-gradle-
 
-    # <<< مراحل تکراری Setup Java حذف و در یک مرحله ادغام شد >>>
     - name: Setup Java
       uses: actions/setup-java@v4
       with:
@@ -155,11 +152,6 @@ jobs:
         chmod +x gradlew
         ./gradlew assembleRelease -PappName=${{ github.event.inputs.app_name || 'v2rayNG' }} -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.APP_KEY_PASSWORD }}
 
-    - name: List Files After Build
-      run: |
-        echo "Listing all files in the workspace..."
-        ls -R ${{ github.workspace }}
-
     # --- بخش ۲: اطلاع‌رسانی و انتشار ---
 
     - name: Send APK to Telegram
@@ -167,20 +159,21 @@ jobs:
       with:
         to: ${{ secrets.TELEGRAM_TO }}
         token: ${{ secrets.TELEGRAM_TOKEN }}
-        document: "V2rayNG/app/build/outputs/apk/release/*.apk"
+        # <<< مسیر فایل اصلاح شد >>>
+        document: "V2rayNG/app/build/outputs/apk/fdroid/release/*.apk"
         message: |
           ✅ **New Build Ready!**
           **Repository:** `${{ github.repository }}`
           **Commit:** `${{ github.event.commits[0].message }}`
           **Triggered by:** `${{ github.actor }}`
           
-          You can download the attached APK.
+          You can download the attached APKs.
 
     - name: Upload APK to GitHub Release
       if: github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != ''
       uses: svenstaro/upload-release-action@v2
       with:
-        file: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/*playstore*/release/*.apk
+        file: ${{ github.workspace }}/V2rayNG/app/build/outputs/apk/fdroid/release/*.apk
         tag: ${{ github.event.inputs.release_tag }}
         file_glob: true
         prerelease: true
