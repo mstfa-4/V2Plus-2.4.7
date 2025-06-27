@@ -1,4 +1,4 @@
-name: Build and Release APK
+name: Build for Telegram APK
 
 on:
   # به شما اجازه می‌دهد این Workflow را به صورت دستی از تب Actions اجرا کنید
@@ -55,8 +55,8 @@ jobs:
         bash compile-tun2socks.sh
 
     - name: Save libtun2socks
-      uses: actions/cache/save@v4
       if: steps.cache-libtun2socks-restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
       with:
         path: ${{ github.workspace }}/libs
         key: ${{ steps.cache-libtun2socks-restore.outputs.cache-primary-key }}
@@ -101,8 +101,8 @@ jobs:
         bash libhysteria2.sh
 
     - name: Save libhysteria2
-      uses: actions/cache/save@v4
       if: steps.cache-libhysteria2-restore.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
       with:
         path: ${{ github.workspace }}/hysteria/libs
         key: ${{ steps.cache-libhysteria2-restore.outputs.cache-primary-key }}
@@ -131,7 +131,7 @@ jobs:
         chmod +x gradlew
         ./gradlew assembleRelease -PappName=${{ github.event.inputs.app_name || 'v2rayNG' }} -Pandroid.injected.signing.store.file=${{ steps.android_keystore.outputs.filePath }} -Pandroid.injected.signing.store.password=${{ secrets.APP_KEYSTORE_PASSWORD }} -Pandroid.injected.signing.key.alias=${{ secrets.APP_KEYSTORE_ALIAS }} -Pandroid.injected.signing.key.password=${{ secrets.APP_KEY_PASSWORD }}
 
-     - name: List Files After Build
+    - name: List Files After Build
       run: |
         echo "Listing all files in the workspace..."
         ls -R ${{ github.workspace }}
