@@ -27,9 +27,7 @@ android {
                 } else {
                     include(
                         "arm64-v8a",
-                        "armeabi-v7a",
-                        "x86_64",
-                        "x86"
+                        "armeabi-v7a"
                     )
                 }
                 isUniversalApk = abiFilterList.isNullOrEmpty()
@@ -78,7 +76,7 @@ android {
     applicationVariants.all {
         val variant = this
         val versionCodes = mapOf(
-            "armeabi-v7a" to 2, "arm64-v8a" to 1, "x86" to 4, "x86_64" to 3, "universal" to 0
+            "armeabi-v7a" to 2, "arm64-v8a" to 1, "universal" to 0
         )
 
         variant.outputs
