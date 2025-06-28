@@ -3,7 +3,6 @@
 ### To Make New Android APP
 [Username:](https://github.com/mustafa137608064/V2Plus-v2rayNG-1.10.7/edit/master/V2rayNG/app/src/main/res/values/strings.xml)
 
-[FileName=>](https://github.com/mustafa137608064/V2Plus-v2rayNG-1.10.7/edit/master/.github/workflows/tgbuild.yml)
 
 ### Last Update From V2rayNG/2dust commits
 [up 1.10.7 - Commits on Jun 19, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
