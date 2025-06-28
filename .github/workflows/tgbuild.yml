@@ -110,9 +110,8 @@ jobs:
         document: "V2rayNG/app/build/outputs/apk/fdroid/release/*.apk"
         message: |
           ✅ **New Build Ready!**
-          **Repository:** `${{ github.repository }}`
+          
           **Commit:** `${{ github.event.commits[0].message }}`
-          **Triggered by:** `${{ github.actor }}`
           
           You can download the attached APKs.
 
