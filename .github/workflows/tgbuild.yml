@@ -12,7 +12,7 @@ on:
         description: 'The base name for the output APK files.'
         required: false
         type: string
-        default: '09334336748'
+        default: '09394189547'
 
   # همچنین با هر پوش به شاخه master به صورت خودکار اجرا می‌شود
   push:
