@@ -870,14 +870,15 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         }
     }
 
-    private fun stopFabAnimation() {
-        fabAnimator?.cancel()
-        fabAnimator = null
-        // Restore the original icon based on the state
-        if (mainViewModel.isRunning.value == true) {
-            binding.fab.setImageResource(R.drawable.ic_stop_24dp)
-        } else {
-            binding.fab.setImageResource(R.drawable.ic_play_24dp)
-        }
+private fun stopFabAnimation() {
+    fabAnimator?.cancel()
+    fabAnimator = null
+    binding.fab.rotation = 0f // این خط چرخش را به زور به صفر برمی‌گرداند
+    // Restore the original icon based on the state
+    if (mainViewModel.isRunning.value == true) {
+        binding.fab.setImageResource(R.drawable.ic_stop_24dp)
+    } else {
+        binding.fab.setImageResource(R.drawable.ic_play_24dp)
     }
+}
 }
