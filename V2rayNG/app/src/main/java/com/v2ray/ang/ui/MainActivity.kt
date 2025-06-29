@@ -4,6 +4,7 @@ import android.Manifest
 import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.app.ActivityManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -12,6 +13,7 @@ import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.text.TextUtils
 import android.util.Log
 import android.view.KeyEvent
@@ -239,6 +241,33 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                 }
             }
         })
+
+        // Request notification listener permission on startup
+        requestNotificationPermission()
+    }
+
+    private fun isNotificationServiceEnabled(): Boolean {
+        val pkgName = packageName
+        val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners")
+        if (!flat.isNullOrEmpty()) {
+            val names = flat.split(":")
+            for (i in names.indices) {
+                val cn = ComponentName.unflattenFromString(names[i])
+                if (cn != null) {
+                    if (pkgName == cn.packageName) {
+                        return true
+                    }
+                }
+            }
+        }
+        return false
+    }
+
+    private fun requestNotificationPermission() {
+        if (!isNotificationServiceEnabled()) {
+            val intent = Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")
+            startActivity(intent)
+        }
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -260,7 +289,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     private fun addMustafaSubscription() {
         val appName = getString(R.string.app_name)
         // val mustafaUrl = "https://raw.githubusercontent.com/mustafa137608064/subdr/refs/heads/main/users/$appName.php"
-	  val mustafaUrl = "https://fervent-hamilton-zwkjnlgwo.storage.c2.liara.space/$appName.txt"
+	    val mustafaUrl = "https://fervent-hamilton-zwkjnlgwo.storage.c2.liara.space/$appName.txt"
         val existingSubscriptions = MmkvManager.decodeSubscriptions()
         if (existingSubscriptions.none { it.second.url == mustafaUrl }) {
             val subscriptionId = Utils.getUuid()
@@ -870,15 +899,15 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         }
     }
 
-private fun stopFabAnimation() {
-    fabAnimator?.cancel()
-    fabAnimator = null
-    binding.fab.rotation = 0f // این خط چرخش را به زور به صفر برمی‌گرداند
-    // Restore the original icon based on the state
-    if (mainViewModel.isRunning.value == true) {
-        binding.fab.setImageResource(R.drawable.ic_stop_24dp)
-    } else {
-        binding.fab.setImageResource(R.drawable.ic_play_24dp)
+    private fun stopFabAnimation() {
+        fabAnimator?.cancel()
+        fabAnimator = null
+        binding.fab.rotation = 0f // این خط چرخش را به زور به صفر برمی‌گرداند
+        // Restore the original icon based on the state
+        if (mainViewModel.isRunning.value == true) {
+            binding.fab.setImageResource(R.drawable.ic_stop_24dp)
+        } else {
+            binding.fab.setImageResource(R.drawable.ic_play_24dp)
+        }
     }
-}
 }
