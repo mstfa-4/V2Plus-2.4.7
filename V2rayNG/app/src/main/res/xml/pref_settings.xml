@@ -65,11 +65,11 @@
     </PreferenceCategory>
 
     <PreferenceCategory android:title="@string/title_ui_settings">
-        <CheckBoxPreference
+        <!-- <CheckBoxPreference
             android:key="pref_speed_enabled"
             android:summary="@string/summary_pref_speed_enabled"
             android:title="@string/title_pref_speed_enabled"
-            android:defaultValue="true" />
+            android:defaultValue="true" /> -->
 
         <CheckBoxPreference
             android:key="pref_confirm_remove"
