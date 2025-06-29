@@ -400,8 +400,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                                 toast(getString(R.string.title_import_config_count, newServers.size))
                                 mainViewModel.reloadServerList()
                                 initGroupTab()
-                                // toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
-                                // mainViewModel.testAllRealPing()
+                                // The following lines that caused auto-pinging have been removed.
                             }
                         } else {
                             withContext(Dispatchers.Main) {
