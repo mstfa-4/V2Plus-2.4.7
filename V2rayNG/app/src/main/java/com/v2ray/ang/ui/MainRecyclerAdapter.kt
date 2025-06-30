@@ -297,23 +297,26 @@ class MainRecyclerAdapter(
      * @param guid The server unique identifier to select
      */
     private fun setSelectServer(guid: String) {
-    val selected = MmkvManager.getSelectServer()
-    if (guid != selected) {
-        MmkvManager.setSelectServer(guid)
-        notifyDataSetChanged() // This will refresh the whole list and solve the indicator issue
-        if (isRunning) {
-            V2RayServiceManager.stopVService(activity)
-            activity.lifecycleScope.launch {
-                try {
-                    delay(500)
-                    V2RayServiceManager.startVService(activity)
-                } catch (e: Exception) {
-                    Log.e(AppConfig.TAG, "Failed to restart V2Ray service", e)
+        val selected = MmkvManager.getSelectServer()
+        if (guid != selected) {
+            MmkvManager.setSelectServer(guid)
+            if (!TextUtils.isEmpty(selected)) {
+                notifyItemChanged(mainViewModel.getPosition(selected.orEmpty()))
+            }
+            notifyItemChanged(mainViewModel.getPosition(guid))
+            if (isRunning) {
+                V2RayServiceManager.stopVService(activity)
+                activity.lifecycleScope.launch {
+                    try {
+                        delay(500)
+                        V2RayServiceManager.startVService(activity)
+                    } catch (e: Exception) {
+                        Log.e(AppConfig.TAG, "Failed to restart V2Ray service", e)
+                    }
                 }
             }
         }
     }
-}
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): BaseViewHolder {
         return when (viewType) {
