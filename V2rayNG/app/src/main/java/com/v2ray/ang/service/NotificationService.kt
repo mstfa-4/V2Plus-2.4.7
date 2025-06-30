@@ -44,7 +44,7 @@ object NotificationService {
      * @param currentConfig The current profile configuration.
      */
     fun startSpeedNotification(currentConfig: ProfileItem?) {
-        // if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) != true) return
+        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_SPEED_ENABLED) != true) return
         if (speedNotificationJob != null || V2RayServiceManager.isRunning() == false) return
 
         lastQueryTime = System.currentTimeMillis()
