@@ -21,6 +21,7 @@
 
     <!-- Change Style To Dark Forever -->
     <color name="color_fab_active">#02ba02</color>
+    <color name="color_fab_testing">#FFC107</color>
     <color name="color_fab_inactive">#9C9C9C</color>
     <color name="color_secondary">#BDBDBD</color>
     <color name="divider_color_light">#424242</color>
