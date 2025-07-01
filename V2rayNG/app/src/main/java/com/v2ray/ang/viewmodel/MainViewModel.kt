@@ -23,7 +23,6 @@ import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.handler.SettingsManager
 import com.v2ray.ang.handler.SpeedtestManager
-import com.v2ray.ang.service.V2RayServiceManager
 import com.v2ray.ang.util.MessageUtil
 import com.v2ray.ang.util.Utils
 import kotlinx.coroutines.CoroutineScope
@@ -218,18 +217,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun testAndSelectBestServer() {
-        // Show a "testing" state if needed
-        updateTestResultAction.postValue("Testing all servers...")
-
-        // This will trigger the ping tests
-        testAllRealPing()
-
-        // The logic to select the best server after testing is already in the
-        // MSG_MEASURE_CONFIG_SUCCESS case in the BroadcastReceiver.
-        // It will automatically select the server with the lowest ping.
-    }
-
     private fun autoSelectLowestPingServer() {
         if (serversCache.isEmpty()) {
             Log.d(AppConfig.TAG, "No servers in cache to auto-select.")
@@ -245,7 +232,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             val currentPing = affInfo?.testDelayMillis ?: Long.MAX_VALUE
 
             // Consider only positive pings (or 0), and find the minimum
-            if (currentPing in 0 until lowestPing) {
+            if (currentPing >= 0 && currentPing < lowestPing) {
                 lowestPing = currentPing
                 bestServerGuid = guid
             }
@@ -262,15 +249,19 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 if (!oldSelectedServer.isNullOrEmpty()) {
                     updateListAction.postValue(getPosition(oldSelectedServer))
                 }
+
+                if (isRunning.value == true) {
+                    Log.d(AppConfig.TAG, "Service is running, restarting with new server.")
+                    MessageUtil.sendMsg2Service(getApplication(), AppConfig.MSG_STATE_RESTART, "")
+                }
             } else {
                 Log.d(AppConfig.TAG, "Current selected server $oldSelectedServer already has the lowest ping or is the optimal choice.")
             }
-            // Automatically start the connection after selecting the best server
-            V2RayServiceManager.startVService(getApplication())
         } else {
             Log.d(AppConfig.TAG, "No server with a valid (non-negative) ping found for auto-selection.")
         }
     }
+
 
     fun testCurrentServerRealPing() {
         MessageUtil.sendMsg2Service(getApplication(), AppConfig.MSG_MEASURE_DELAY, "")
