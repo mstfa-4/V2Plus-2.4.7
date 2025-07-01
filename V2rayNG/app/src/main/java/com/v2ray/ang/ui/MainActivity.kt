@@ -1,5 +1,7 @@
 package com.v2ray.ang.ui
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.ActivityManager
@@ -15,6 +17,7 @@ import android.util.Log
 import android.view.KeyEvent
 import android.view.Menu
 import android.view.MenuItem
+import android.view.animation.LinearInterpolator
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -63,6 +66,11 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
 
     private val mainViewModel: MainViewModel by viewModels()
     private val adapter by lazy { MainRecyclerAdapter(this, mainViewModel) }
+    
+    // تعریف انیماتور در سطح کلاس
+    private var fabAnimator: ObjectAnimator? = null
+
+    // ... (سایر متغیرها بدون تغییر باقی می‌مانند)
     private val requestVpnPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == RESULT_OK) {
             lifecycleScope.launch {
@@ -151,6 +159,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     }
 
     private val disposables = CompositeDisposable()
+
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -290,10 +299,14 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         }
         mainViewModel.updateTestResultAction.observe(this) { setTestState(it) }
 
-        // مشاهده‌گر vpnState را جایگزین isRunning کنید
         mainViewModel.vpnState.observe(this) { state ->
             adapter.isRunning = (state == VpnState.CONNECTED)
-            binding.fab.isEnabled = true // به طور پیش فرض فعال
+            binding.fab.isEnabled = true
+            
+            // توقف و ریست انیمیشن قبلی
+            fabAnimator?.cancel()
+            binding.fab.rotation = 0f
+
             when (state) {
                 VpnState.DISCONNECTED -> {
                     binding.fab.setImageResource(R.drawable.ic_play_24dp)
@@ -302,10 +315,18 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                     binding.layoutTest.isFocusable = false
                 }
                 VpnState.TESTING -> {
-                    binding.fab.setImageResource(R.drawable.ic_sync_24dp) // آیکون جدید
-                    binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_testing)) // رنگ جدید
+                    binding.fab.setImageResource(R.drawable.ic_sync_24dp)
+                    binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_testing))
                     setTestState("در حال تست پینگ...")
-                    binding.fab.isEnabled = false // غیرفعال کردن دکمه در حین تست
+                    binding.fab.isEnabled = false
+                    
+                    // شروع انیمیشن چرخش
+                    fabAnimator = ObjectAnimator.ofFloat(binding.fab, "rotation", 0f, 360f).apply {
+                        duration = 1000
+                        repeatCount = ValueAnimator.INFINITE
+                        interpolator = LinearInterpolator()
+                        start()
+                    }
                 }
                 VpnState.CONNECTED -> {
                     binding.fab.setImageResource(R.drawable.ic_stop_24dp)
@@ -317,11 +338,10 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             }
         }
 
-        // مشاهده‌گر جدید برای شروع اتصال
         mainViewModel.startVpnConnection.observe(this) {
             if (it == true) {
                 connectToVpn()
-                mainViewModel.startVpnConnection.value = false // برای جلوگیری از اجرای مجدد
+                mainViewModel.startVpnConnection.value = false
             }
         }
 
@@ -445,8 +465,6 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                                 mainViewModel.reloadServerList()
                                 initGroupTab()
                                 // تست خودکار پینگ حذف شد
-                                // toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
-                                // mainViewModel.testAllRealPing()
                             }
                         } else {
                             withContext(Dispatchers.Main) {
@@ -893,6 +911,9 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
 
     override fun onDestroy() {
         super.onDestroy()
+        // متوقف کردن انیمیشن برای جلوگیری از نشت حافظه
+        fabAnimator?.cancel()
+        fabAnimator = null
         if (isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
             V2RayServiceManager.stopVService(this)
             lifecycleScope.launch {
