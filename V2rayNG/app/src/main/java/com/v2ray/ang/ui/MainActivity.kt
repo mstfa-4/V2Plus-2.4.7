@@ -317,7 +317,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                 VpnState.TESTING -> {
                     binding.fab.setImageResource(R.drawable.ic_sync_24dp)
                     binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_testing))
-                    setTestState("در حال تست پینگ...")
+                    setTestState(getString(R.string.connection_standby))
                     binding.fab.isEnabled = false
                     
                     // شروع انیمیشن چرخش
