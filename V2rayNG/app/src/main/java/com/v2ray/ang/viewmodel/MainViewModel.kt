@@ -32,23 +32,40 @@ import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import java.util.Collections
 
+/**
+ * Enum for managing the VPN connection state.
+ */
+enum class VpnState {
+    DISCONNECTED,
+    TESTING,
+    CONNECTED
+}
+
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var serverList = MmkvManager.decodeServerList()
-    var subscriptionId: String = "" // همیشه پیش‌فرض
+    var subscriptionId: String = ""
     var keywordFilter = ""
     val serversCache = mutableListOf<ServersCache>()
-    val isRunning by lazy { MutableLiveData<Boolean>() }
+
+    // LiveData for managing VPN state, replacing the old isRunning boolean
+    val vpnState by lazy { MutableLiveData<VpnState>(VpnState.DISCONNECTED) }
+
     val updateListAction by lazy { MutableLiveData<Int>() }
     val updateTestResultAction by lazy { MutableLiveData<String>() }
+
+    // LiveData to signal MainActivity to start the VPN connection process
+    val startVpnConnection by lazy { MutableLiveData<Boolean>() }
+
     private val tcpingTestScope by lazy { CoroutineScope(Dispatchers.IO) }
 
     // Variables for managing ping test state
     private var totalServersToTest = 0
     private var testedServerCount = 0
     private val testCompletionLock = Any()
+    private var isEarlyWinnerFound = false // Flag to stop testing after finding a suitable server
 
     fun startListenBroadcast() {
-        isRunning.value = false
+        vpnState.value = VpnState.DISCONNECTED
         val mFilter = IntentFilter(AppConfig.BROADCAST_ACTION_ACTIVITY)
         ContextCompat.registerReceiver(getApplication(), mMsgReceiver, mFilter, Utils.receiverFlags())
         MessageUtil.sendMsg2Service(getApplication(), AppConfig.MSG_REGISTER_CLIENT, "")
@@ -137,8 +154,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             totalServersToTest = serversCopy.size
             testedServerCount = 0
             if (totalServersToTest == 0) {
-                 Log.d(AppConfig.TAG, "No servers to test for tcping.")
-                 return
+                Log.d(AppConfig.TAG, "No servers to test for tcping.")
+                return
             }
         }
         Log.d(AppConfig.TAG, "Starting tcping for $totalServersToTest servers.")
@@ -156,24 +173,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
                             var allDone = false
                             synchronized(testCompletionLock) {
-                                if(totalServersToTest > 0) { // Check if we are in a testing cycle
+                                if(totalServersToTest > 0) {
                                     testedServerCount++
                                     Log.d(AppConfig.TAG, "TCPing test completed for a server. Count: $testedServerCount/$totalServersToTest")
                                     if (testedServerCount >= totalServersToTest) {
                                         allDone = true
-                                        totalServersToTest = 0 // Reset for next potential batch test
+                                        totalServersToTest = 0
                                         testedServerCount = 0
                                     }
                                 }
                             }
                             if (allDone) {
                                 Log.d(AppConfig.TAG, "All TCPing tests completed. Attempting auto-selection.")
-                                autoSelectLowestPingServer()
+                                finalServerSelection()
                             }
                         }
                     }
                 } else {
-                     // If serverAddress or serverPort is null, count it as tested to avoid deadlock
                     var allDone = false
                     synchronized(testCompletionLock) {
                          if(totalServersToTest > 0) {
@@ -188,111 +204,90 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     if (allDone) {
                         Log.d(AppConfig.TAG, "All TCPing tests (including skips) completed. Attempting auto-selection.")
-                        autoSelectLowestPingServer()
+                        finalServerSelection()
                     }
                 }
             }
         }
     }
 
+    /**
+     * Starts the process of testing all servers via real ping.
+     * This method now handles the new "TESTING" state.
+     */
     fun testAllRealPing() {
         MessageUtil.sendMsg2TestService(getApplication(), AppConfig.MSG_MEASURE_CONFIG_CANCEL, "")
         MmkvManager.clearAllTestDelayResults(serversCache.map { it.guid }.toList())
         updateListAction.value = -1 // Refresh the whole list visually
 
         val serversCopy = serversCache.toList()
-        synchronized(testCompletionLock) { // Synchronize access to counters
+        synchronized(testCompletionLock) {
             totalServersToTest = serversCopy.size
             testedServerCount = 0
-            if (totalServersToTest == 0) { // No servers to test
-                 Log.d(AppConfig.TAG, "No servers to test for real ping.")
-                 return
+            isEarlyWinnerFound = false // Reset the flag before starting a new test
+            if (totalServersToTest == 0) {
+                Log.d(AppConfig.TAG, "No servers to test for real ping.")
+                vpnState.postValue(VpnState.DISCONNECTED) // Revert to disconnected state
+                return
             }
         }
         Log.d(AppConfig.TAG, "Starting real ping for $totalServersToTest servers.")
+        vpnState.postValue(VpnState.TESTING) // Set state to TESTING
         viewModelScope.launch(Dispatchers.Default) {
             for (item in serversCopy) {
+                // If a suitable server is found, stop sending more test requests
+                if (isEarlyWinnerFound) break
                 MessageUtil.sendMsg2TestService(getApplication(), AppConfig.MSG_MEASURE_CONFIG, item.guid)
             }
         }
     }
 
-    private fun autoSelectLowestPingServer() {
-        if (serversCache.isEmpty()) {
-            Log.d(AppConfig.TAG, "No servers in cache to auto-select.")
-            return
+    /**
+     * Selects the server with the lowest ping after all tests are completed (fallback).
+     */
+    private fun finalServerSelection() {
+        val bestServerGuid = findLowestPingServer()
+        if (bestServerGuid != null) {
+            Log.d(AppConfig.TAG, "Final server selected: $bestServerGuid")
+            MmkvManager.setSelectServer(bestServerGuid)
+            updateListAction.postValue(getPosition(bestServerGuid))
+            startVpnConnection.postValue(true) // Signal MainActivity to connect
+        } else {
+            Log.d(AppConfig.TAG, "No valid server found after testing.")
+            vpnState.postValue(VpnState.DISCONNECTED) // No server found
         }
+    }
 
+    /**
+     * Finds the GUID of the server with the lowest positive ping.
+     */
+    private fun findLowestPingServer(): String? {
         var lowestPing = Long.MAX_VALUE
         var bestServerGuid: String? = null
 
         for (serverCacheItem in serversCache) {
-            val guid = serverCacheItem.guid
-            val affInfo = MmkvManager.decodeServerAffiliationInfo(guid)
+            val affInfo = MmkvManager.decodeServerAffiliationInfo(serverCacheItem.guid)
             val currentPing = affInfo?.testDelayMillis ?: Long.MAX_VALUE
-
-            // Consider only positive pings (or 0), and find the minimum
-            if (currentPing >= 0 && currentPing < lowestPing) {
+            if (currentPing in 0 until lowestPing) {
                 lowestPing = currentPing
-                bestServerGuid = guid
+                bestServerGuid = serverCacheItem.guid
             }
         }
-
-        if (bestServerGuid != null) {
-            val oldSelectedServer = MmkvManager.getSelectServer()
-            if (oldSelectedServer != bestServerGuid) {
-                Log.d(AppConfig.TAG, "Auto-selecting server with lowest ping: $bestServerGuid (Ping: $lowestPing ms)")
-                MmkvManager.setSelectServer(bestServerGuid)
-
-                // Update UI for the newly selected and previously selected items
-                updateListAction.postValue(getPosition(bestServerGuid))
-                if (!oldSelectedServer.isNullOrEmpty()) {
-                    updateListAction.postValue(getPosition(oldSelectedServer))
-                }
-
-                if (isRunning.value == true) {
-                    Log.d(AppConfig.TAG, "Service is running, restarting with new server.")
-                    MessageUtil.sendMsg2Service(getApplication(), AppConfig.MSG_STATE_RESTART, "")
-                }
-            } else {
-                Log.d(AppConfig.TAG, "Current selected server $oldSelectedServer already has the lowest ping or is the optimal choice.")
-            }
-        } else {
-            Log.d(AppConfig.TAG, "No server with a valid (non-negative) ping found for auto-selection.")
-        }
+        return bestServerGuid
     }
-
 
     fun testCurrentServerRealPing() {
         MessageUtil.sendMsg2Service(getApplication(), AppConfig.MSG_MEASURE_DELAY, "")
     }
 
     fun subscriptionIdChanged(id: String) {
-        // همیشه به حالت پیش‌فرض بدون اشتراک
         subscriptionId = ""
         MmkvManager.encodeSettings(AppConfig.CACHE_SUBSCRIPTION_ID, subscriptionId)
         reloadServerList()
     }
 
     fun getSubscriptions(context: Context): Pair<MutableList<String>?, MutableList<String>?> {
-        // برای مخفی کردن کامل منوی اشتراک‌ها، null برگردانید
         return null to null
-
-        // کد اصلی برای حفظ بدون تغییر
-        /*
-        val subscriptions = MmkvManager.decodeSubscriptions()
-        if (subscriptionId.isNotEmpty() && !subscriptions.map { it.first }.contains(subscriptionId)) {
-            subscriptionIdChanged("")
-        }
-        if (subscriptions.isEmpty()) {
-            return null to null
-        }
-        val listId = subscriptions.map { it.first }.toMutableList()
-        listId.add(0, "")
-        val listRemarks = subscriptions.map { it.second.remarks }.toMutableList()
-        listRemarks.add(0, context.getString(R.string.filter_config_all))
-        return listId to listRemarks
-        */
     }
 
     fun getPosition(guid: String): Int {
@@ -396,46 +391,61 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         override fun onReceive(ctx: Context?, intent: Intent?) {
             when (intent?.getIntExtra("key", 0)) {
                 AppConfig.MSG_STATE_RUNNING -> {
-                    isRunning.value = true
+                    vpnState.value = VpnState.CONNECTED
                 }
                 AppConfig.MSG_STATE_NOT_RUNNING -> {
-                    isRunning.value = false
+                    vpnState.value = VpnState.DISCONNECTED
                 }
                 AppConfig.MSG_STATE_START_SUCCESS -> {
                     getApplication<AngApplication>().toastSuccess(R.string.toast_services_success)
-                    isRunning.value = true
+                    vpnState.value = VpnState.CONNECTED
                 }
                 AppConfig.MSG_STATE_START_FAILURE -> {
                     getApplication<AngApplication>().toastError(R.string.toast_services_failure)
-                    isRunning.value = false
+                    vpnState.value = VpnState.DISCONNECTED
                 }
                 AppConfig.MSG_STATE_STOP_SUCCESS -> {
-                    isRunning.value = false
+                    vpnState.value = VpnState.DISCONNECTED
                 }
                 AppConfig.MSG_MEASURE_DELAY_SUCCESS -> {
                     updateTestResultAction.value = intent.getStringExtra("content")
                 }
                 AppConfig.MSG_MEASURE_CONFIG_SUCCESS -> {
+                    // If an early winner has been found, ignore subsequent results
+                    if (isEarlyWinnerFound) return
+
                     val resultPair = intent.serializable<Pair<String, Long>>("content") ?: return
                     MmkvManager.encodeServerTestDelayMillis(resultPair.first, resultPair.second)
                     updateListAction.value = getPosition(resultPair.first) // Update UI for this server
 
+                    // Early exit condition: if ping is under 350ms
+                    if (resultPair.second in 0..349) {
+                        isEarlyWinnerFound = true
+                        Log.d(AppConfig.TAG, "Early winner found: ${resultPair.first} with ping ${resultPair.second}ms")
+                        // Cancel any other ongoing tests
+                        MessageUtil.sendMsg2TestService(getApplication(), AppConfig.MSG_MEASURE_CONFIG_CANCEL, "")
+                        // Select this server
+                        MmkvManager.setSelectServer(resultPair.first)
+                        // Signal to start connection
+                        startVpnConnection.postValue(true)
+                        return // Stop further processing
+                    }
+
                     var allDone = false
-                    synchronized(testCompletionLock) { // Synchronize access to counters
-                        if (totalServersToTest > 0) { // Ensure we are in a testing cycle
+                    synchronized(testCompletionLock) {
+                        if (totalServersToTest > 0) {
                             testedServerCount++
                             Log.d(AppConfig.TAG, "Ping test completed for a server. Count: $testedServerCount/$totalServersToTest")
                             if (testedServerCount >= totalServersToTest) {
                                 allDone = true
-                                // Reset counters for the next potential batch test
                                 totalServersToTest = 0
                                 testedServerCount = 0
                             }
                         }
                     }
                     if (allDone) {
-                        Log.d(AppConfig.TAG, "All ping tests completed. Attempting auto-selection.")
-                        autoSelectLowestPingServer()
+                        Log.d(AppConfig.TAG, "All ping tests completed. Selecting best available server.")
+                        finalServerSelection() // Fallback to select the best server after all tests
                     }
                 }
             }
