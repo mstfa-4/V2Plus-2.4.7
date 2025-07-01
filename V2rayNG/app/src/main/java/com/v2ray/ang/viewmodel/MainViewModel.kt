@@ -47,9 +47,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var totalServersToTest = 0
     private var testedServerCount = 0
     private val testCompletionLock = Any()
-    private var fastServerFound = false
-    private var bestServerGuid: String? = null
-    private var lowestPing = Long.MAX_VALUE
 
     fun startListenBroadcast() {
         isRunning.value = false
@@ -172,7 +169,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                             }
                             if (allDone) {
                                 Log.d(AppConfig.TAG, "All TCPing tests completed. Attempting auto-selection.")
-                                // autoSelectLowestPingServer() // This method is removed
+                                autoSelectLowestPingServer()
                             }
                         }
                     }
@@ -192,7 +189,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     }
                     if (allDone) {
                         Log.d(AppConfig.TAG, "All TCPing tests (including skips) completed. Attempting auto-selection.")
-                        // autoSelectLowestPingServer() // This method is removed
+                        autoSelectLowestPingServer()
                     }
                 }
             }
@@ -203,11 +200,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         MessageUtil.sendMsg2TestService(getApplication(), AppConfig.MSG_MEASURE_CONFIG_CANCEL, "")
         MmkvManager.clearAllTestDelayResults(serversCache.map { it.guid }.toList())
         updateListAction.value = -1 // Refresh the whole list visually
-
-        // Reset our new variables
-        fastServerFound = false
-        bestServerGuid = null
-        lowestPing = Long.MAX_VALUE
 
         val serversCopy = serversCache.toList()
         synchronized(testCompletionLock) { // Synchronize access to counters
@@ -221,7 +213,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         Log.d(AppConfig.TAG, "Starting real ping for $totalServersToTest servers.")
         viewModelScope.launch(Dispatchers.Default) {
             for (item in serversCopy) {
-                if (fastServerFound) break // Stop sending new test requests if a fast server is found
                 MessageUtil.sendMsg2TestService(getApplication(), AppConfig.MSG_MEASURE_CONFIG, item.guid)
             }
         }
@@ -234,8 +225,51 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         // This will trigger the ping tests
         testAllRealPing()
 
-        // The logic to select the best server after testing is now in the
+        // The logic to select the best server after testing is already in the
         // MSG_MEASURE_CONFIG_SUCCESS case in the BroadcastReceiver.
+        // It will automatically select the server with the lowest ping.
+    }
+
+    private fun autoSelectLowestPingServer() {
+        if (serversCache.isEmpty()) {
+            Log.d(AppConfig.TAG, "No servers in cache to auto-select.")
+            return
+        }
+
+        var lowestPing = Long.MAX_VALUE
+        var bestServerGuid: String? = null
+
+        for (serverCacheItem in serversCache) {
+            val guid = serverCacheItem.guid
+            val affInfo = MmkvManager.decodeServerAffiliationInfo(guid)
+            val currentPing = affInfo?.testDelayMillis ?: Long.MAX_VALUE
+
+            // Consider only positive pings (or 0), and find the minimum
+            if (currentPing in 0 until lowestPing) {
+                lowestPing = currentPing
+                bestServerGuid = guid
+            }
+        }
+
+        if (bestServerGuid != null) {
+            val oldSelectedServer = MmkvManager.getSelectServer()
+            if (oldSelectedServer != bestServerGuid) {
+                Log.d(AppConfig.TAG, "Auto-selecting server with lowest ping: $bestServerGuid (Ping: $lowestPing ms)")
+                MmkvManager.setSelectServer(bestServerGuid)
+
+                // Update UI for the newly selected and previously selected items
+                updateListAction.postValue(getPosition(bestServerGuid))
+                if (!oldSelectedServer.isNullOrEmpty()) {
+                    updateListAction.postValue(getPosition(oldSelectedServer))
+                }
+            } else {
+                Log.d(AppConfig.TAG, "Current selected server $oldSelectedServer already has the lowest ping or is the optimal choice.")
+            }
+            // Automatically start the connection after selecting the best server
+            V2RayServiceManager.startVService(getApplication())
+        } else {
+            Log.d(AppConfig.TAG, "No server with a valid (non-negative) ping found for auto-selection.")
+        }
     }
 
     fun testCurrentServerRealPing() {
@@ -252,6 +286,22 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun getSubscriptions(context: Context): Pair<MutableList<String>?, MutableList<String>?> {
         // برای مخفی کردن کامل منوی اشتراک‌ها، null برگردانید
         return null to null
+
+        // کد اصلی برای حفظ بدون تغییر
+        /*
+        val subscriptions = MmkvManager.decodeSubscriptions()
+        if (subscriptionId.isNotEmpty() && !subscriptions.map { it.first }.contains(subscriptionId)) {
+            subscriptionIdChanged("")
+        }
+        if (subscriptions.isEmpty()) {
+            return null to null
+        }
+        val listId = subscriptions.map { it.first }.toMutableList()
+        listId.add(0, "")
+        val listRemarks = subscriptions.map { it.second.remarks }.toMutableList()
+        listRemarks.add(0, context.getString(R.string.filter_config_all))
+        return listId to listRemarks
+        */
     }
 
     fun getPosition(guid: String): Int {
@@ -375,58 +425,26 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                     updateTestResultAction.value = intent.getStringExtra("content")
                 }
                 AppConfig.MSG_MEASURE_CONFIG_SUCCESS -> {
-                    if (fastServerFound) return // Stop processing if a fast server has already been connected
-
                     val resultPair = intent.serializable<Pair<String, Long>>("content") ?: return
-                    val guid = resultPair.first
-                    val delay = resultPair.second
-                    MmkvManager.encodeServerTestDelayMillis(guid, delay)
-                    updateListAction.value = getPosition(guid)
+                    MmkvManager.encodeServerTestDelayMillis(resultPair.first, resultPair.second)
+                    updateListAction.value = getPosition(resultPair.first) // Update UI for this server
 
-                    // If a server with ping under 350ms is found
-                    if (delay in 0..349) {
-                        fastServerFound = true
-                        Log.d(AppConfig.TAG, "Fast server found: $guid with ping $delay ms. Connecting.")
-                        MmkvManager.setSelectServer(guid)
-                        V2RayServiceManager.startVService(getApplication())
-                        // Cancel other ongoing tests
-                        MessageUtil.sendMsg2TestService(getApplication(), AppConfig.MSG_MEASURE_CONFIG_CANCEL, "")
-                        synchronized(testCompletionLock) {
-                            totalServersToTest = 0
-                            testedServerCount = 0
-                        }
-                        return
-                    }
-
-                    // This part runs if no server under 350ms has been found yet
                     var allDone = false
-                    synchronized(testCompletionLock) {
-                        if (totalServersToTest > 0) {
+                    synchronized(testCompletionLock) { // Synchronize access to counters
+                        if (totalServersToTest > 0) { // Ensure we are in a testing cycle
                             testedServerCount++
-                             Log.d(AppConfig.TAG, "Ping test completed for a server. Count: $testedServerCount/$totalServersToTest")
-                            if (delay >= 0 && delay < lowestPing) {
-                                lowestPing = delay
-                                bestServerGuid = guid
-                            }
-
+                            Log.d(AppConfig.TAG, "Ping test completed for a server. Count: $testedServerCount/$totalServersToTest")
                             if (testedServerCount >= totalServersToTest) {
                                 allDone = true
+                                // Reset counters for the next potential batch test
                                 totalServersToTest = 0
                                 testedServerCount = 0
                             }
                         }
                     }
-
                     if (allDone) {
-                        Log.d(AppConfig.TAG, "All ping tests completed. No server under 350ms found.")
-                        if (bestServerGuid != null) {
-                            Log.d(AppConfig.TAG, "Connecting to the fastest server: $bestServerGuid with ping $lowestPing ms.")
-                            MmkvManager.setSelectServer(bestServerGuid!!)
-                            V2RayServiceManager.startVService(getApplication())
-                        } else {
-                             Log.d(AppConfig.TAG, "No connectable server found.")
-                             getApplication<AngApplication>().toastError(R.string.connection_test_fail)
-                        }
+                        Log.d(AppConfig.TAG, "All ping tests completed. Attempting auto-selection.")
+                        autoSelectLowestPingServer()
                     }
                 }
             }

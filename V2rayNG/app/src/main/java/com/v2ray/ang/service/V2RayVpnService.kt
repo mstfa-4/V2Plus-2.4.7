@@ -157,117 +157,101 @@ class V2RayVpnService : VpnService(), ServiceControl {
      * @return True if the VPN service was configured successfully, false otherwise.
      */
     private fun setupVpnService(): Boolean {
-    // If the old interface has exactly the same parameters, use it!
-    // Configure a builder while parsing the parameters.
-    val builder = Builder()
-    //val enableLocalDns = defaultDPreference.getPrefBoolean(AppConfig.PREF_LOCAL_DNS_ENABLED, false)
+        // If the old interface has exactly the same parameters, use it!
+        // Configure a builder while parsing the parameters.
+        val builder = Builder()
+        //val enableLocalDns = defaultDPreference.getPrefBoolean(AppConfig.PREF_LOCAL_DNS_ENABLED, false)
 
-    builder.setMtu(VPN_MTU)
-    builder.addAddress(PRIVATE_VLAN4_CLIENT, 30)
-    //builder.addDnsServer(PRIVATE_VLAN4_ROUTER)
-    val bypassLan = SettingsManager.routingRulesetsBypassLan()
-    if (bypassLan) {
-        AppConfig.ROUTED_IP_LIST.forEach {
-            val addr = it.split('/')
-            builder.addRoute(addr[0], addr[1].toInt())
-        }
-    } else {
-        builder.addRoute("0.0.0.0", 0)
-    }
-
-    if (MmkvManager.decodeSettingsBool(AppConfig.PREF_PREFER_IPV6) == true) {
-        builder.addAddress(PRIVATE_VLAN6_CLIENT, 126)
+        builder.setMtu(VPN_MTU)
+        builder.addAddress(PRIVATE_VLAN4_CLIENT, 30)
+        //builder.addDnsServer(PRIVATE_VLAN4_ROUTER)
+        val bypassLan = SettingsManager.routingRulesetsBypassLan()
         if (bypassLan) {
-            builder.addRoute("2000::", 3) //currently only 1/8 of total ipV6 is in use
-            builder.addRoute("fc00::", 18) //Xray-core default FakeIPv6 Pool
+            AppConfig.ROUTED_IP_LIST.forEach {
+                val addr = it.split('/')
+                builder.addRoute(addr[0], addr[1].toInt())
+            }
         } else {
-            builder.addRoute("::", 0)
+            builder.addRoute("0.0.0.0", 0)
         }
-    }
 
-    //        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_LOCAL_DNS_ENABLED) == true) {
-    //            builder.addDnsServer(PRIVATE_VLAN4_ROUTER)
-    //        } else {
-    SettingsManager.getVpnDnsServers()
-        .forEach {
-            if (Utils.isPureIpAddress(it)) {
-                builder.addDnsServer(it)
+        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_PREFER_IPV6) == true) {
+            builder.addAddress(PRIVATE_VLAN6_CLIENT, 126)
+            if (bypassLan) {
+                builder.addRoute("2000::", 3) //currently only 1/8 of total ipV6 is in use
+			builder.addRoute("fc00::", 18) //Xray-core default FakeIPv6 Pool
+            } else {
+                builder.addRoute("::", 0)
             }
         }
-    //        }
 
-    builder.setSession(V2RayServiceManager.getRunningServerName())
-
-    val selfPackageName = BuildConfig.APPLICATION_ID
-    if (MmkvManager.decodeSettingsBool(AppConfig.PREF_PER_APP_PROXY)) {
-        val apps = MmkvManager.decodeSettingsStringSet(AppConfig.PREF_PER_APP_PROXY_SET)
-        val bypassApps = MmkvManager.decodeSettingsBool(AppConfig.PREF_BYPASS_APPS)
-        //process self package
-        if (bypassApps) apps?.add(selfPackageName) else apps?.remove(selfPackageName)
-        apps?.forEach {
-            try {
-                if (bypassApps)
-                    builder.addDisallowedApplication(it)
-                else
-                    builder.addAllowedApplication(it)
-            } catch (e: PackageManager.NameNotFoundException) {
-                Log.e(AppConfig.TAG, "Failed to configure app in VPN: ${e.localizedMessage}", e)
+//        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_LOCAL_DNS_ENABLED) == true) {
+//            builder.addDnsServer(PRIVATE_VLAN4_ROUTER)
+//        } else {
+        SettingsManager.getVpnDnsServers()
+            .forEach {
+                if (Utils.isPureIpAddress(it)) {
+                    builder.addDnsServer(it)
+                }
             }
+//        }
+
+        builder.setSession(V2RayServiceManager.getRunningServerName())
+
+        val selfPackageName = BuildConfig.APPLICATION_ID
+        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_PER_APP_PROXY)) {
+            val apps = MmkvManager.decodeSettingsStringSet(AppConfig.PREF_PER_APP_PROXY_SET)
+            val bypassApps = MmkvManager.decodeSettingsBool(AppConfig.PREF_BYPASS_APPS)
+            //process self package
+            if (bypassApps) apps?.add(selfPackageName) else apps?.remove(selfPackageName)
+            apps?.forEach {
+                try {
+                    if (bypassApps)
+                        builder.addDisallowedApplication(it)
+                    else
+                        builder.addAllowedApplication(it)
+                } catch (e: PackageManager.NameNotFoundException) {
+                    Log.e(AppConfig.TAG, "Failed to configure app in VPN: ${e.localizedMessage}", e)
+                }
+            }
+        } else {
+            builder.addDisallowedApplication(selfPackageName)
         }
-    } else {
-        builder.addDisallowedApplication(selfPackageName)
-    }
 
-    // Close the old interface since the parameters have been changed.
-    try {
-        mInterface.close()
-    } catch (ignored: Exception) {
-        // ignored
-    }
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        // Close the old interface since the parameters have been changed.
         try {
-            connectivity.requestNetwork(defaultNetworkRequest, defaultNetworkCallback)
+            mInterface.close()
+        } catch (ignored: Exception) {
+            // ignored
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            try {
+                connectivity.requestNetwork(defaultNetworkRequest, defaultNetworkCallback)
+            } catch (e: Exception) {
+                Log.e(AppConfig.TAG, "Failed to request default network", e)
+            }
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            builder.setMetered(false)
+            if (MmkvManager.decodeSettingsBool(AppConfig.PREF_APPEND_HTTP_PROXY)) {
+                builder.setHttpProxy(ProxyInfo.buildDirectProxy(LOOPBACK, SettingsManager.getHttpPort()))
+            }
+        }
+
+        // Create a new interface using the builder and save the parameters.
+        try {
+            mInterface = builder.establish()!!
+            isRunning = true
+            return true
         } catch (e: Exception) {
-            Log.e(AppConfig.TAG, "Failed to request default network", e)
+            // non-nullable lateinit var
+            Log.e(AppConfig.TAG, "Failed to establish VPN interface", e)
+            stopV2Ray()
         }
+        return false
     }
-
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        builder.setMetered(false)
-        if (MmkvManager.decodeSettingsBool(AppConfig.PREF_APPEND_HTTP_PROXY)) {
-            builder.setHttpProxy(ProxyInfo.buildDirectProxy(LOOPBACK, SettingsManager.getHttpPort()))
-        }
-    }
-
-    // Create a new interface using the builder and save the parameters.
-    try {
-        mInterface = builder.establish()!!
-        isRunning = true
-
-        // شروع بخش اصلاح شده
-        // حالا که تونل با موفقیت برقرار شده، پیام موفقیت را ارسال می‌کنیم
-        MessageUtil.sendMsg2UI(this, AppConfig.MSG_STATE_START_SUCCESS, "")
-        val currentConfig = V2RayServiceManager.getCurrentConfig()
-        NotificationService.showNotification(currentConfig)
-        NotificationService.startSpeedNotification(currentConfig)
-        // پایان بخش اصلاح شده
-
-        return true
-    } catch (e: Exception) {
-        // non-nullable lateinit var
-        Log.e(AppConfig.TAG, "Failed to establish VPN interface", e)
-
-        // شروع بخش اصلاح شده
-        // اگر ساخت تونل با خطا مواجه شد، پیام شکست را ارسال می‌کنیم
-        MessageUtil.sendMsg2UI(this, AppConfig.MSG_STATE_START_FAILURE, "")
-        NotificationService.cancelNotification()
-        // پایان بخش اصلاح شده
-
-        stopV2Ray()
-    }
-    return false
-}
 
     /**
      * Runs the tun2socks process.

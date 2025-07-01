@@ -167,17 +167,16 @@ object V2RayServiceManager {
             return false
         }
 
-        // try {
-            // MessageUtil.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
-            // NotificationService.showNotification(currentConfig)
-            // NotificationService.startSpeedNotification(currentConfig)
+        try {
+            MessageUtil.sendMsg2UI(service, AppConfig.MSG_STATE_START_SUCCESS, "")
+            NotificationService.showNotification(currentConfig)
+            NotificationService.startSpeedNotification(currentConfig)
 
-            // PluginUtil.runPlugin(service, config, result.socksPort)
-        // } catch (e: Exception) {
-            //Log.e(AppConfig.TAG, "Failed to startup service", e)
-            // return false
-        // }
-        PluginUtil.runPlugin(service, config, result.socksPort)
+            PluginUtil.runPlugin(service, config, result.socksPort)
+        } catch (e: Exception) {
+            Log.e(AppConfig.TAG, "Failed to startup service", e)
+            return false
+        }
         return true
     }
 
