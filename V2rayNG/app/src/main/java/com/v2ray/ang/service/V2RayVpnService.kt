@@ -140,10 +140,12 @@ class V2RayVpnService : VpnService(), ServiceControl {
      * Prepares the VPN and configures it if preparation is successful.
      */
     private fun setup() {
+        //  کد اضافه شده برای درخواست مجوز
         val prepare = prepare(this)
         if (prepare != null) {
             return
         }
+        //  پایان کد اضافه شده
 
         if (setupVpnService() != true) {
             return
