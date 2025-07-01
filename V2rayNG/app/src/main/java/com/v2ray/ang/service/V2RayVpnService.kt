@@ -140,12 +140,10 @@ class V2RayVpnService : VpnService(), ServiceControl {
      * Prepares the VPN and configures it if preparation is successful.
      */
     private fun setup() {
-        //  کد اضافه شده برای درخواست مجوز
         val prepare = prepare(this)
         if (prepare != null) {
             return
         }
-        //  پایان کد اضافه شده
 
         if (setupVpnService() != true) {
             return
@@ -181,7 +179,7 @@ class V2RayVpnService : VpnService(), ServiceControl {
             builder.addAddress(PRIVATE_VLAN6_CLIENT, 126)
             if (bypassLan) {
                 builder.addRoute("2000::", 3) //currently only 1/8 of total ipV6 is in use
-			builder.addRoute("fc00::", 18) //Xray-core default FakeIPv6 Pool
+                builder.addRoute("fc00::", 18) //Xray-core default FakeIPv6 Pool
             } else {
                 builder.addRoute("::", 0)
             }
