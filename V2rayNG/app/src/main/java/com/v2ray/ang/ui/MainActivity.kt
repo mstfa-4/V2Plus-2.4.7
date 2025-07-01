@@ -54,6 +54,7 @@ import io.reactivex.android.schedulers.AndroidSchedulers
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.schedulers.Schedulers
 import com.v2ray.ang.dto.SubscriptionItem
+import com.v2ray.ang.viewmodel.VpnState
 
 class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedListener {
     private val binding by lazy {
@@ -170,29 +171,29 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         }
 
         binding.fab.setOnClickListener {
-            if (isUpdatingServers) {
-                toast("لطفاً منتظر بمانید تا سرورها به‌روزرسانی شوند")
-                return@setOnClickListener
-            }
-            if (mainViewModel.isRunning.value == true) {
-                V2RayServiceManager.stopVService(this)
-            } else if ((MmkvManager.decodeSettingsString(AppConfig.PREF_MODE) ?: VPN) == VPN) {
-                val intent = VpnService.prepare(this)
-                if (intent == null) {
-                    lifecycleScope.launch {
-                        startV2Ray()
-                    }
-                } else {
-                    requestVpnPermission.launch(intent)
+            // منطق کلیک بر اساس حالت جدید
+            when (mainViewModel.vpnState.value) {
+                VpnState.CONNECTED -> {
+                    V2RayServiceManager.stopVService(this)
                 }
-            } else {
-                lifecycleScope.launch {
-                    startV2Ray()
+                VpnState.DISCONNECTED -> {
+                    if (mainViewModel.serversCache.count() > 0) {
+                        mainViewModel.testAllRealPing()
+                    } else {
+                        toast("هیچ سروری برای تست وجود ندارد. لطفاً لیست را به‌روزرسانی کنید.")
+                    }
+                }
+                VpnState.TESTING -> {
+                    toast("در حال تست سرورها، لطفاً صبر کنید...")
+                    // در حالت تست، کاری انجام نده
+                }
+                else -> {
+                    // برای حالت null
                 }
             }
         }
         binding.layoutTest.setOnClickListener {
-            if (mainViewModel.isRunning.value == true) {
+            if (mainViewModel.vpnState.value == VpnState.CONNECTED) {
                 setTestState(getString(R.string.connection_test_testing))
                 mainViewModel.testCurrentServerRealPing()
             }
@@ -262,7 +263,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     private fun addMustafaSubscription() {
         val appName = getString(R.string.app_name)
         // val mustafaUrl = "https://raw.githubusercontent.com/mustafa137608064/subdr/refs/heads/main/users/$appName.php"
-	  val mustafaUrl = "https://fervent-hamilton-zwkjnlgwo.storage.c2.liara.space/$appName.txt"
+        val mustafaUrl = "https://fervent-hamilton-zwkjnlgwo.storage.c2.liara.space/$appName.txt"
         val existingSubscriptions = MmkvManager.decodeSubscriptions()
         if (existingSubscriptions.none { it.second.url == mustafaUrl }) {
             val subscriptionId = Utils.getUuid()
@@ -288,20 +289,42 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             }
         }
         mainViewModel.updateTestResultAction.observe(this) { setTestState(it) }
-        mainViewModel.isRunning.observe(this) { isRunning ->
-            adapter.isRunning = isRunning
-            if (isRunning) {
-                binding.fab.setImageResource(R.drawable.ic_stop_24dp)
-                binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_active))
-                setTestState(getString(R.string.connection_connected))
-                binding.layoutTest.isFocusable = true
-            } else {
-                binding.fab.setImageResource(R.drawable.ic_play_24dp)
-                binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_inactive))
-                setTestState(getString(R.string.connection_not_connected))
-                binding.layoutTest.isFocusable = false
+
+        // مشاهده‌گر vpnState را جایگزین isRunning کنید
+        mainViewModel.vpnState.observe(this) { state ->
+            adapter.isRunning = (state == VpnState.CONNECTED)
+            binding.fab.isEnabled = true // به طور پیش فرض فعال
+            when (state) {
+                VpnState.DISCONNECTED -> {
+                    binding.fab.setImageResource(R.drawable.ic_play_24dp)
+                    binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_inactive))
+                    setTestState(getString(R.string.connection_not_connected))
+                    binding.layoutTest.isFocusable = false
+                }
+                VpnState.TESTING -> {
+                    binding.fab.setImageResource(R.drawable.ic_sync_24dp) // آیکون جدید
+                    binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_testing)) // رنگ جدید
+                    setTestState("در حال تست پینگ...")
+                    binding.fab.isEnabled = false // غیرفعال کردن دکمه در حین تست
+                }
+                VpnState.CONNECTED -> {
+                    binding.fab.setImageResource(R.drawable.ic_stop_24dp)
+                    binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_active))
+                    setTestState(getString(R.string.connection_connected))
+                    binding.layoutTest.isFocusable = true
+                }
+                else -> {}
             }
         }
+
+        // مشاهده‌گر جدید برای شروع اتصال
+        mainViewModel.startVpnConnection.observe(this) {
+            if (it == true) {
+                connectToVpn()
+                mainViewModel.startVpnConnection.value = false // برای جلوگیری از اجرای مجدد
+            }
+        }
+
         mainViewModel.startListenBroadcast()
         mainViewModel.initAssets(assets)
     }
@@ -340,14 +363,35 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         binding.tabGroup.isVisible = true
     }
 
+    private fun connectToVpn() {
+        val selectedServer = MmkvManager.getSelectServer()
+        if (selectedServer.isNullOrEmpty()) {
+            toast("سروری برای اتصال انتخاب نشده است.")
+            mainViewModel.vpnState.postValue(VpnState.DISCONNECTED)
+            return
+        }
+
+        if ((MmkvManager.decodeSettingsString(AppConfig.PREF_MODE) ?: VPN) == VPN) {
+            val intent = VpnService.prepare(this)
+            if (intent == null) {
+                lifecycleScope.launch { startV2Ray() }
+            } else {
+                requestVpnPermission.launch(intent)
+            }
+        } else {
+            lifecycleScope.launch { startV2Ray() }
+        }
+    }
+
     private suspend fun startV2Ray() {
         val selectedServer = MmkvManager.getSelectServer()
         if (selectedServer.isNullOrEmpty()) {
             toast("لطفاً یک سرور را انتخاب کنید یا منتظر اتمام به‌روزرسانی بمانید")
+            mainViewModel.vpnState.postValue(VpnState.DISCONNECTED)
             return
         }
         try {
-            if (mainViewModel.isRunning.value == true || isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
+            if (mainViewModel.vpnState.value == VpnState.CONNECTED || isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
                 V2RayServiceManager.stopVService(this)
                 delay(0)
                 if (isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
@@ -363,12 +407,12 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     }
 
     private fun restartV2Ray() {
-        if (mainViewModel.isRunning.value == true || isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
+        if (mainViewModel.vpnState.value == VpnState.CONNECTED || isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
             V2RayServiceManager.stopVService(this)
         }
         lifecycleScope.launch {
-            delay(0)
-            startV2Ray()
+            delay(500)
+            connectToVpn()
         }
     }
 
@@ -400,8 +444,9 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                                 toast(getString(R.string.title_import_config_count, newServers.size))
                                 mainViewModel.reloadServerList()
                                 initGroupTab()
-                                toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
-                                mainViewModel.testAllRealPing()
+                                // تست خودکار پینگ حذف شد
+                                // toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
+                                // mainViewModel.testAllRealPing()
                             }
                         } else {
                             withContext(Dispatchers.Main) {
@@ -495,7 +540,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             V2RayServiceManager.stopVService(this)
             lifecycleScope.launch {
                 delay(0)
-                mainViewModel.isRunning.value = false
+                mainViewModel.vpnState.value = VpnState.DISCONNECTED
             }
         }
         updateServerList()
@@ -556,13 +601,21 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             true
         }
         R.id.ping_all -> {
-            toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
-            mainViewModel.testAllTcping()
+            if (mainViewModel.vpnState.value == VpnState.TESTING) {
+                toast("تست پینگ در حال انجام است.")
+            } else {
+                toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
+                mainViewModel.testAllTcping() // فرض بر اینکه این متد هم برای تست دستی استفاده می‌شود
+            }
             true
         }
         R.id.real_ping_all -> {
-            toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
-            mainViewModel.testAllRealPing()
+            if (mainViewModel.vpnState.value == VpnState.TESTING) {
+                toast("تست پینگ در حال انجام است.")
+            } else {
+                toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
+                mainViewModel.testAllRealPing()
+            }
             true
         }
         R.id.service_restart -> {
