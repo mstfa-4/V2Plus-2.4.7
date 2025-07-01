@@ -1,7 +1,6 @@
 package com.v2ray.ang.ui
 
 import android.Manifest
-import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.content.Context
@@ -12,12 +11,10 @@ import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
-import android.text.TextUtils
 import android.util.Log
 import android.view.KeyEvent
 import android.view.Menu
 import android.view.MenuItem
-import android.view.animation.LinearInterpolator
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
@@ -31,31 +28,32 @@ import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import com.google.android.material.navigation.NavigationView
 import com.google.android.material.tabs.TabLayout
-import com.tencent.mmkv.MMKV
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.VPN
 import com.v2ray.ang.R
 import com.v2ray.ang.databinding.ActivityMainBinding
 import com.v2ray.ang.dto.EConfigType
-import com.v2ray.ang.dto.SubscriptionItem
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.MigrateManager
 import com.v2ray.ang.handler.MmkvManager
 import com.v2ray.ang.helper.SimpleItemTouchHelperCallback
-import com.v2ray.ang.repository.Api
 import com.v2ray.ang.service.V2RayServiceManager
 import com.v2ray.ang.util.AppManagerUtil
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.viewmodel.MainViewModel
-import io.reactivex.android.schedulers.AndroidSchedulers
-import io.reactivex.disposables.CompositeDisposable
-import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.v2ray.ang.repository.Api
+import android.text.TextUtils
+import com.tencent.mmkv.MMKV
+import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.disposables.CompositeDisposable
+import io.reactivex.schedulers.Schedulers
+import com.v2ray.ang.dto.SubscriptionItem
 
 class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedListener {
     private val binding by lazy {
@@ -64,7 +62,6 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
 
     private val mainViewModel: MainViewModel by viewModels()
     private val adapter by lazy { MainRecyclerAdapter(this, mainViewModel) }
-    private var fabAnimator: ObjectAnimator? = null
     private val requestVpnPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == RESULT_OK) {
             lifecycleScope.launch {
@@ -173,20 +170,25 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         }
 
         binding.fab.setOnClickListener {
+            if (isUpdatingServers) {
+                toast("لطفاً منتظر بمانید تا سرورها به‌روزرسانی شوند")
+                return@setOnClickListener
+            }
             if (mainViewModel.isRunning.value == true) {
                 V2RayServiceManager.stopVService(this)
-                stopFabAnimation() // Make sure animation stops when manually stopping
+            } else if ((MmkvManager.decodeSettingsString(AppConfig.PREF_MODE) ?: VPN) == VPN) {
+                val intent = VpnService.prepare(this)
+                if (intent == null) {
+                    lifecycleScope.launch {
+                        startV2Ray()
+                    }
+                } else {
+                    requestVpnPermission.launch(intent)
+                }
             } else {
-                // Change color to yellow and start animation
-                binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_testing))
-                startFabAnimation()
-
-                // Start the process of testing and selecting the best server
-                mainViewModel.testAndSelectBestServer()
-
-                // The connection logic will be triggered automatically after the best server is selected.
-                // We need to listen for the connection status to change the color to green.
-                // The existing isRunning observer will handle this.
+                lifecycleScope.launch {
+                    startV2Ray()
+                }
             }
         }
         binding.layoutTest.setOnClickListener {
@@ -289,15 +291,13 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         mainViewModel.isRunning.observe(this) { isRunning ->
             adapter.isRunning = isRunning
             if (isRunning) {
-                binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_active))
-                stopFabAnimation() // Stop rotation and show stop icon
                 binding.fab.setImageResource(R.drawable.ic_stop_24dp)
+                binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_active))
                 setTestState(getString(R.string.connection_connected))
                 binding.layoutTest.isFocusable = true
             } else {
-                binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_inactive))
-                stopFabAnimation() // Stop rotation and show play icon
                 binding.fab.setImageResource(R.drawable.ic_play_24dp)
+                binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_inactive))
                 setTestState(getString(R.string.connection_not_connected))
                 binding.layoutTest.isFocusable = false
             }
@@ -400,7 +400,8 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                                 toast(getString(R.string.title_import_config_count, newServers.size))
                                 mainViewModel.reloadServerList()
                                 initGroupTab()
-                                // The following lines that caused auto-pinging have been removed.
+                                toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
+                                mainViewModel.testAllRealPing()
                             }
                         } else {
                             withContext(Dispatchers.Main) {
@@ -858,27 +859,4 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         }
         return false
     }
-
-    private fun startFabAnimation() {
-        stopFabAnimation() // Stop any existing animation
-        binding.fab.setImageResource(R.drawable.ic_sync_24dp)
-        fabAnimator = ObjectAnimator.ofFloat(binding.fab, "rotation", 0f, 360f).apply {
-            duration = 1000 // 1 second for a full rotation
-            repeatCount = ObjectAnimator.INFINITE
-            interpolator = LinearInterpolator()
-            start()
-        }
-    }
-
-private fun stopFabAnimation() {
-    fabAnimator?.cancel()
-    fabAnimator = null
-    binding.fab.rotation = 0f // این خط چرخش را به زور به صفر برمی‌گرداند
-    // Restore the original icon based on the state
-    if (mainViewModel.isRunning.value == true) {
-        binding.fab.setImageResource(R.drawable.ic_stop_24dp)
-    } else {
-        binding.fab.setImageResource(R.drawable.ic_play_24dp)
-    }
-}
 }
