@@ -388,69 +388,79 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private val mMsgReceiver = object : BroadcastReceiver() {
-        override fun onReceive(ctx: Context?, intent: Intent?) {
-            when (intent?.getIntExtra("key", 0)) {
-                AppConfig.MSG_STATE_RUNNING -> {
-                    vpnState.value = VpnState.CONNECTED
-                }
-                AppConfig.MSG_STATE_NOT_RUNNING -> {
-                    vpnState.value = VpnState.DISCONNECTED
-                }
-                AppConfig.MSG_STATE_START_SUCCESS -> {
-                    getApplication<AngApplication>().toastSuccess(R.string.toast_services_success)
-                    vpnState.value = VpnState.CONNECTED
-                }
-                AppConfig.MSG_STATE_START_FAILURE -> {
-                    getApplication<AngApplication>().toastError(R.string.toast_services_failure)
-                    vpnState.value = VpnState.DISCONNECTED
-                }
-                AppConfig.MSG_STATE_STOP_SUCCESS -> {
-                    vpnState.value = VpnState.DISCONNECTED
-                }
-                AppConfig.MSG_MEASURE_DELAY_SUCCESS -> {
-                    updateTestResultAction.value = intent.getStringExtra("content")
-                }
-                AppConfig.MSG_MEASURE_CONFIG_SUCCESS -> {
-                    // If an early winner has been found, ignore subsequent results
-                    if (isEarlyWinnerFound) return
+    override fun onReceive(ctx: Context?, intent: Intent?) {
+        when (intent?.getIntExtra("key", 0)) {
+            AppConfig.MSG_STATE_RUNNING -> {
+                vpnState.value = VpnState.CONNECTED
+            }
+            AppConfig.MSG_STATE_NOT_RUNNING -> {
+                vpnState.value = VpnState.DISCONNECTED
+            }
+            AppConfig.MSG_STATE_START_SUCCESS -> {
+                getApplication<AngApplication>().toastSuccess(R.string.toast_services_success)
+                vpnState.value = VpnState.CONNECTED
+            }
+            AppConfig.MSG_STATE_START_FAILURE -> {
+                getApplication<AngApplication>().toastError(R.string.toast_services_failure)
+                vpnState.value = VpnState.DISCONNECTED
+            }
+            AppConfig.MSG_STATE_STOP_SUCCESS -> {
+                vpnState.value = VpnState.DISCONNECTED
+            }
+            AppConfig.MSG_MEASURE_DELAY_SUCCESS -> {
+                updateTestResultAction.value = intent.getStringExtra("content")
+            }
+            AppConfig.MSG_MEASURE_CONFIG_SUCCESS -> {
+                // اگر سرور مناسب پیدا شده باشد، نتایج بعدی نادیده گرفته می‌شوند
+                if (isEarlyWinnerFound) return
 
-                    val resultPair = intent.serializable<Pair<String, Long>>("content") ?: return
-                    MmkvManager.encodeServerTestDelayMillis(resultPair.first, resultPair.second)
-                    updateListAction.value = getPosition(resultPair.first) // Update UI for this server
+                val resultPair = intent.serializable<Pair<String, Long>>("content") ?: return
+                MmkvManager.encodeServerTestDelayMillis(resultPair.first, resultPair.second)
+                updateListAction.value = getPosition(resultPair.first) // به‌روزرسانی UI برای این سرور
 
-                    // Early exit condition: if ping is under 350ms
-                    if (resultPair.second in 0..349) {
-                        isEarlyWinnerFound = true
-                        Log.d(AppConfig.TAG, "Early winner found: ${resultPair.first} with ping ${resultPair.second}ms")
-                        // Cancel any other ongoing tests
-                        MessageUtil.sendMsg2TestService(getApplication(), AppConfig.MSG_MEASURE_CONFIG_CANCEL, "")
-                        // Select this server
-                        MmkvManager.setSelectServer(resultPair.first)
-                        // Signal to start connection
-                        startVpnConnection.postValue(true)
-                        return // Stop further processing
-                    }
+                // منطق جدید: اگر سرور پینگ معتبری داشت، بلافاصله انتخاب شود
+                if (resultPair.second != -1L) {
+                    isEarlyWinnerFound = true
+                    Log.d(AppConfig.TAG, "First available server found: ${resultPair.first} with ping ${resultPair.second}ms")
+                    // لغو تست‌های در حال انجام دیگر
+                    MessageUtil.sendMsg2TestService(getApplication(), AppConfig.MSG_MEASURE_CONFIG_CANCEL, "")
+                    // انتخاب این سرور
+                    MmkvManager.setSelectServer(resultPair.first)
+                    // ارسال سیگنال برای شروع اتصال
+                    startVpnConnection.postValue(true)
+                    return // توقف پردازش بیشتر
+                }
 
-                    var allDone = false
-                    synchronized(testCompletionLock) {
-                        if (totalServersToTest > 0) {
-                            testedServerCount++
-                            Log.d(AppConfig.TAG, "Ping test completed for a server. Count: $testedServerCount/$totalServersToTest")
-                            if (testedServerCount >= totalServersToTest) {
-                                allDone = true
-                                totalServersToTest = 0
-                                testedServerCount = 0
-                            }
+                var allDone = false
+                synchronized(testCompletionLock) {
+                    if (totalServersToTest > 0) {
+                        testedServerCount++
+                        Log.d(AppConfig.TAG, "Ping test completed for a server (ping was -1). Count: $testedServerCount/$totalServersToTest")
+                        if (testedServerCount >= totalServersToTest) {
+                            allDone = true
+                            totalServersToTest = 0
+                            testedServerCount = 0
                         }
                     }
-                    if (allDone) {
-                        Log.d(AppConfig.TAG, "All ping tests completed. Selecting best available server.")
-                        finalServerSelection() // Fallback to select the best server after all tests
+                }
+
+                // اگر تمام سرورها تست شدند و هیچکدام پینگ معتبری نداشتند
+                if (allDone) {
+                    Log.d(AppConfig.TAG, "All servers tested, none had a valid ping. Connecting to the last server.")
+                    val lastServerGuid = serversCache.lastOrNull()?.guid
+                    if (lastServerGuid != null) {
+                        MmkvManager.setSelectServer(lastServerGuid)
+                        updateListAction.postValue(getPosition(lastServerGuid))
+                        startVpnConnection.postValue(true) // ارسال سیگنال برای اتصال
+                    } else {
+                        Log.d(AppConfig.TAG, "No servers in the list to connect to.")
+                        vpnState.postValue(VpnState.DISCONNECTED)
                     }
                 }
             }
         }
     }
+}
 
     fun resetServers() {
         serverList.forEach {
