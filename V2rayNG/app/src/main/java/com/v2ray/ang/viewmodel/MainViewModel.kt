@@ -461,13 +461,3 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 }
-
-    fun resetServers() {
-        serverList.forEach {
-            MmkvManager.removeServer(it)
-        }
-        serverList.clear()
-        serversCache.clear()
-        reloadServerList()
-    }
-}
