@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">09962231523</string>
-    <string name="title_server" translatable="false">09962231523</string>
+    <string name="app_name" translatable="false">mustafa</string>
+    <string name="title_server" translatable="false">mustafa</string>
     <string name="app_widget_name">Switch</string>
     <string name="app_tile_name">Switch</string>
     <string name="app_tile_first_use">First use of this feature, please use the app to add server</string>
@@ -271,6 +271,7 @@
     <string name="title_sub_update">Update current group subscription</string>
     <string name="title_ping_all_server">Tcping current group configuration</string>
     <string name="title_real_ping_all_server">Real delay current group configuration</string>
+    <string name="title_create_intelligent_selection_all_server">Creating Intelligent Selection Current Group Configuration</string>
     <string name="title_user_asset_setting">Asset files</string>
     <string name="title_sort_by_test_results">Sorting by test results</string>
     <!-- <string name="title_filter_config">Filter configuration file</string> -->
@@ -380,6 +381,14 @@
         <item>Do not resolve</item>
         <item>Resolve and add to DNS Hosts</item>
         <item>Resolve and replace domain</item>
+    </string-array>
+
+    <string name="intelligent_selection">Intelligent Selection</string>
+    <string name="sub_setting_intelligent_selection_filter">Remarks Intelligent Selection regular filter</string>
+    <string name="title_intelligent_selection_method">Intelligent Selection Method</string>
+    <string-array name="intelligent_selection_method">
+        <item>Least Ping</item>
+        <item>Least Load</item>
     </string-array>
 
 </resources>
