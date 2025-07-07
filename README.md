@@ -1,11 +1,11 @@
 # v2Plus
 
 ### To Make New Android APP
-[Username:](https://github.com/mustafa137608064/V2Plus-v2rayNG-1.10.7/edit/master/V2rayNG/app/src/main/res/values/strings.xml)
+[Username:](https://github.com/mustafa137608064/V2Plus-1.10.8/edit/master/V2rayNG/app/src/main/res/values/strings.xml)
 
 
 ### Last Update From V2rayNG/2dust commits
-[up 1.10.7 - Commits on Jun 19, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
+[Fix export count (#4713) - Commits on Jul 6, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
 
 #### Update SubModules
 ```
