@@ -888,7 +888,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     override fun onNavigationItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.nav_check_update -> {
-                val updateUrl = "https://v2pgweb.storage.c2.liara.space/update1.10.7.html"
+                val updateUrl = "https://v2pgweb.storage.c2.liara.space/update1.10.8.html"
                 WebViewDialogFragment.newInstance(updateUrl).show(supportFragmentManager, "WebViewDialog")
             }
             R.id.nav_tutorial_web -> {
