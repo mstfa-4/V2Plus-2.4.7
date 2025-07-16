@@ -5,7 +5,7 @@
 
 
 ### Last Update From V2rayNG/2dust commits
-[feat. Intelligent Selection (#4716) - Commits on Jul 7, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
+[up 1.10.9 - Commits on Jul 10, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
 
 #### Update SubModules
 ```
