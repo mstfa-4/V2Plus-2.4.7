@@ -5,7 +5,8 @@
 
 
 ### Last Update From V2rayNG/2dust commits
-[up 1.10.10 - Commits on Jul 24, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
+[up 1.10.13 - Commits on Aug 4, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
+[این کامیت انجام نشده است Add Enable New TUN Feature option](https://github.com/2dust/v2rayNG/commit/15de18b7369be0fc21fad7746b84ac01b8f641d9)
 
 #### Update SubModules
 ```
