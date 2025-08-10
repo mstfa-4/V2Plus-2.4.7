@@ -5,7 +5,7 @@
 
 
 ### Last Update From V2rayNG/2dust commits
-[up 1.10.13 - Commits on Aug 4, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
+[up 1.10.16 - Commits on Aug 9, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
 
 
 #### Update SubModules
@@ -13,6 +13,9 @@
 git submodule update --remote
 ```
 
+```
+git submodule add ###
+```
 
 ### GitHub Actions
 
