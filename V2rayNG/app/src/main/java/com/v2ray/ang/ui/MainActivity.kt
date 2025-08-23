@@ -637,6 +637,10 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             true
         }
         R.id.intelligent_selection_all -> {
+		if (MmkvManager.decodeSettingsString(AppConfig.PREF_OUTBOUND_DOMAIN_RESOLVE_METHOD, "1") != "0") {
+                toast(getString(R.string.pre_resolving_domain))
+            }
+			
             mainViewModel.createIntelligentSelectionAll()
             true
         }
@@ -893,7 +897,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         when (item.itemId) {
             R.id.nav_check_update -> {
                 val appName = getString(R.string.app_name)
-                val updateUrl = "https://v2pgweb.storage.c2.liara.space/update1.10.16.html#appName"
+                val updateUrl = "https://v2pgweb.storage.c2.liara.space/update1.10.19.html#appName"
                 WebViewDialogFragment.newInstance(updateUrl).show(supportFragmentManager, "WebViewDialog")
             }
             R.id.nav_tutorial_web -> {
