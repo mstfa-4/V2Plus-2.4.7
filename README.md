@@ -5,7 +5,7 @@
 
 
 ### Last Update From V2rayNG/2dust commits
-[up 1.10.21 - Commits on Sep 1, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
+[up 1.10.22 - Commits on Sep 5, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
 
 
 #### Update SubModules
