@@ -5,7 +5,7 @@
 
 
 ### Last Update From V2rayNG/2dust commits
-[Update libs.versions.toml - Commits on Oct 10, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
+[up 1.10.27 - Commits on Nov 6, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
 
 
 #### Update SubModules
