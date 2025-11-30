@@ -13,8 +13,8 @@ android {
         applicationId = "com.v2plus.ang"
         minSdk = 21
         targetSdk = 35
-        versionCode = 678
-        versionName = "1.10.27"
+        versionCode = 679
+        versionName = "1.10.28"
         multiDexEnabled = true
 
         val abiFilterList = (properties["ABI_FILTERS"] as? String)?.split(';')

@@ -5,7 +5,7 @@
 
 
 ### Last Update From V2rayNG/2dust commits
-[up 1.10.27 - Commits on Nov 6, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
+[fix hevtun loglevel (#5062) - Commits on Nov 27, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
 
 
 #### Update SubModules
