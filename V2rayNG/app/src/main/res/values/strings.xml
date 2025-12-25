@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">u1222</string>
-    <string name="title_server" translatable="false">u1222</string>
+    <string name="app_name" translatable="false">mustafa</string>
+    <string name="title_server" translatable="false">mustafa</string>
     <string name="app_widget_name">Switch</string>
     <string name="app_tile_name">Switch</string>
     <string name="app_tile_first_use">First use of this feature, please use the app to add server</string>
     <string name="navigation_drawer_open">Open navigation drawer</string>
     <string name="navigation_drawer_close">Close navigation drawer</string>
     <string name="migration_success">Data migration success!</string>
+	<string name="action_stop_service">Stop service</string>
     <string name="migration_fail">Data migration failed!</string>
     <string name="pull_down_to_refresh">Please pull down to refresh!</string>
     <string name="refresh_servers">Refresh Servers</string>
@@ -26,6 +27,7 @@
     <!--ServerActivity-->
     <string name="menu_item_add_config">Add configuration</string>
     <string name="menu_item_save_config">Save configuration</string>
+	<string name="menu_item_edit_config">Edit configuration</string>
     <string name="menu_item_del_config">Delete configuration</string>
     <string name="menu_item_import_config_qrcode">Import configuration from QRcode</string>
     <string name="menu_item_import_config_clipboard">Import configuration from Clipboard</string>
@@ -254,7 +256,7 @@
 	<string name="title_pref_use_hev_tunnel">Enable New TUN Feature</string>
     <string name="summary_pref_use_hev_tunnel">hen enabled, TUN will use hev-socks5-tunnel; otherwise, it will use badvpn-tun2socks.</string>
 	<string name="title_pref_hev_tunnel_loglevel">Hev Tun Log Level</string>
-    <string name="title_pref_hev_tunnel_rw_timeout">Hev Tun Read/Write Timeout (ms, default 300000)</string>
+    <string name="title_pref_hev_tunnel_rw_timeout">Hev Tun read/write timeout (seconds) (tcp,udp default 300,60)</string>
 
     <string name="title_logcat">Logcat</string>
     <string name="logcat_copy">Copy</string>

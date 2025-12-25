@@ -206,6 +206,11 @@ class MainRecyclerAdapter(
     private fun showQRCode(guid: String) {
         val ivBinding = ItemQrcodeBinding.inflate(LayoutInflater.from(activity))
         ivBinding.ivQcode.setImageBitmap(AngConfigManager.share2QRCode(guid))
+		if (share_method.isNotEmpty()) {
+            ivBinding.ivQcode.contentDescription = share_method[0]
+        } else {
+            ivBinding.ivQcode.contentDescription = "QR Code"
+        }
         AlertDialog.Builder(activity).setView(ivBinding.root).show()
     }
 
