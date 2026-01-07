@@ -162,6 +162,14 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
+		// اعمال Edge-to-Edge
+		WindowCompat.setDecorFitsSystemWindows(window, false)
+		
+		// اعمال رنگ‌های پویا (متریال یو)
+		if (DynamicColors.isDynamicColorAvailable()) {
+			DynamicColors.applyToActivityIfAvailable(this)
+		}
+		
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
         title = getString(R.string.app_name)
