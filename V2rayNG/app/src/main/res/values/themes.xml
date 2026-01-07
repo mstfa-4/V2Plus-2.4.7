@@ -31,6 +31,21 @@
         <item name="cornerSize">16dp</item>
     </style>
 
+    <style name="BrandedSwitch" parent="Widget.Material3.CompoundButton.Switch">
+        <item name="materialThemeOverlay">@style/ThemeOverlay.App.Switch</item>
+    </style>
+
+    <style name="ThemeOverlay.App.Switch" parent="">
+        <item name="colorPrimary">@color/color_fab_active</item>
+        <item name="colorSecondary">@color/color_fab_active</item>
+    </style>
+
     <style name="AppTheme" parent="AppThemeDayNight" />
+    
+    <style name="FullScreenDialog" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="android:windowBackground">@android:color/white</item>
+        <item name="android:windowIsFloating">false</item>
+        <item name="android:windowFullscreen">true</item>
+    </style>
     
 </resources>
