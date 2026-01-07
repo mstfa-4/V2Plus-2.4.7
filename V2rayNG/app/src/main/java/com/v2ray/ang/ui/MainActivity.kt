@@ -1,8 +1,8 @@
 package com.v2ray.ang.ui
 
-import android.Manifest
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.ActivityManager
 import android.content.Context
@@ -13,7 +13,6 @@ import android.net.Uri
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
-import android.text.TextUtils
 import android.util.Log
 import android.view.KeyEvent
 import android.view.Menu
@@ -26,39 +25,39 @@ import androidx.appcompat.app.ActionBarDrawerToggle
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
 import androidx.core.view.GravityCompat
-import androidx.core.view.WindowCompat // ایمپورت اضافه شد
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
-import com.google.android.material.color.DynamicColors // ایمپورت اضافه شد
 import com.google.android.material.navigation.NavigationView
 import com.google.android.material.tabs.TabLayout
-import com.tencent.mmkv.MMKV
 import com.v2ray.ang.AppConfig
 import com.v2ray.ang.AppConfig.VPN
 import com.v2ray.ang.R
 import com.v2ray.ang.databinding.ActivityMainBinding
 import com.v2ray.ang.dto.EConfigType
-import com.v2ray.ang.dto.SubscriptionItem
 import com.v2ray.ang.extension.toast
 import com.v2ray.ang.extension.toastError
 import com.v2ray.ang.handler.AngConfigManager
 import com.v2ray.ang.handler.MigrateManager
 import com.v2ray.ang.handler.MmkvManager
-import com.v2ray.ang.handler.V2RayServiceManager
 import com.v2ray.ang.helper.SimpleItemTouchHelperCallback
-import com.v2ray.ang.repository.Api
+import com.v2ray.ang.handler.V2RayServiceManager
+import com.v2ray.ang.util.AppManagerUtil
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.viewmodel.MainViewModel
-import com.v2ray.ang.viewmodel.VpnState
-import io.reactivex.android.schedulers.AndroidSchedulers
-import io.reactivex.disposables.CompositeDisposable
-import io.reactivex.schedulers.Schedulers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.v2ray.ang.repository.Api
+import android.text.TextUtils
+import com.tencent.mmkv.MMKV
+import io.reactivex.android.schedulers.AndroidSchedulers
+import io.reactivex.disposables.CompositeDisposable
+import io.reactivex.schedulers.Schedulers
+import com.v2ray.ang.dto.SubscriptionItem
+import com.v2ray.ang.viewmodel.VpnState
 
 class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedListener {
     private val binding by lazy {
@@ -68,9 +67,10 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     private val mainViewModel: MainViewModel by viewModels()
     private val adapter by lazy { MainRecyclerAdapter(this, mainViewModel) }
     
-    // تعریف انیماتور
+    // تعریف انیماتور در سطح کلاس
     private var fabAnimator: ObjectAnimator? = null
 
+    // ... (سایر متغیرها بدون تغییر باقی می‌مانند)
     private val requestVpnPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         if (it.resultCode == RESULT_OK) {
             lifecycleScope.launch {
@@ -162,21 +162,8 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // 1. فعال‌سازی Edge-to-Edge (تمام صفحه)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-
-        // 2. فعال‌سازی Dynamic Colors (رنگ‌های پویا)
-        if (DynamicColors.isDynamicColorAvailable()) {
-            DynamicColors.applyToActivityIfAvailable(this)
-        }
-
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
-        
-        // تنظیم فاصله برای تولبار چون Edge-to-Edge فعال است
-        // (اختیاری: اگر تولبار زیر استاتوس بار می‌رود، می‌توانید اینجا پدینگ بدهید)
-        // ViewCompat.setOnApplyWindowInsetsListener(binding.toolbar) { v, insets -> ... }
-
         title = getString(R.string.app_name)
         setSupportActionBar(binding.toolbar)
 
@@ -193,7 +180,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         }
 
         binding.fab.setOnClickListener {
-            // منطق کلیک
+            // منطق کلیک بر اساس حالت جدید
             when (mainViewModel.vpnState.value) {
                 VpnState.CONNECTED -> {
                     V2RayServiceManager.stopVService(this)
@@ -207,8 +194,11 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                 }
                 VpnState.TESTING -> {
                     toast("در حال تست سرورها، لطفاً صبر کنید...")
+                    // در حالت تست، کاری انجام نده
                 }
-                else -> {}
+                else -> {
+                    // برای حالت null
+                }
             }
         }
         binding.layoutTest.setOnClickListener {
@@ -237,6 +227,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         toggle.syncState()
         binding.navView.setNavigationItemSelectedListener(this)
 
+        // Add Mustafa subscription on startup
         addMustafaSubscription()
         initGroupTab()
         setupViewModel()
@@ -265,6 +256,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        // Process openUrl from new Intent
         intent.getStringExtra("openUrl")?.let { url ->
             if (url.startsWith("http")) {
                 val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -279,6 +271,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
 
     private fun addMustafaSubscription() {
         val appName = getString(R.string.app_name)
+        // val mustafaUrl = "https://raw.githubusercontent.com/mustafa137608064/subdr/refs/heads/main/users/$appName.php"
         val mustafaUrl = "https://fervent-hamilton-zwkjnlgwo.storage.c2.liara.space/$appName.txt"
         val existingSubscriptions = MmkvManager.decodeSubscriptions()
         if (existingSubscriptions.none { it.second.url == mustafaUrl }) {
@@ -310,30 +303,25 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
             adapter.isRunning = (state == VpnState.CONNECTED)
             binding.fab.isEnabled = true
             
-            // کنسل کردن انیمیشن
+            // توقف و ریست انیمیشن قبلی
             fabAnimator?.cancel()
             binding.fab.rotation = 0f
 
             when (state) {
                 VpnState.DISCONNECTED -> {
-                    // تغییر setImageResource به setIconResource
-                    binding.fab.setIconResource(R.drawable.ic_play_24dp)
-                    // تنظیم متن برای دکمه (چون ExtendedFAB است)
-                    binding.fab.text = "Connect" 
-                    binding.fab.extend()
+                    binding.fab.setImageResource(R.drawable.ic_play_24dp)
                     binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_inactive))
-                    binding.fab.contentDescription = getString(R.string.tasker_start_service)
+					binding.fab.contentDescription = getString(R.string.tasker_start_service)
                     setTestState(getString(R.string.connection_not_connected))
                     binding.layoutTest.isFocusable = false
                 }
                 VpnState.TESTING -> {
-                    binding.fab.setIconResource(R.drawable.ic_sync_24dp)
-                    binding.fab.text = "Testing"
-                    binding.fab.extend()
+                    binding.fab.setImageResource(R.drawable.ic_sync_24dp)
                     binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_testing))
                     setTestState(getString(R.string.connection_standby))
                     binding.fab.isEnabled = false
                     
+                    // شروع انیمیشن چرخش
                     fabAnimator = ObjectAnimator.ofFloat(binding.fab, "rotation", 0f, 360f).apply {
                         duration = 1000
                         repeatCount = ValueAnimator.INFINITE
@@ -342,11 +330,9 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                     }
                 }
                 VpnState.CONNECTED -> {
-                    binding.fab.setIconResource(R.drawable.ic_stop_24dp)
-                    binding.fab.text = "Disconnect"
-                    binding.fab.extend()
+                    binding.fab.setImageResource(R.drawable.ic_stop_24dp)
                     binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_active))
-                    binding.fab.contentDescription = getString(R.string.action_stop_service)
+					binding.fab.contentDescription = getString(R.string.action_stop_service)
                     setTestState(getString(R.string.connection_connected))
                     binding.layoutTest.isFocusable = true
                 }
@@ -364,8 +350,6 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
         mainViewModel.startListenBroadcast()
         mainViewModel.initAssets(assets)
     }
-
-    // ... بقیه متدها بدون تغییر عمده ...
 
     private fun migrateLegacy() {
         lifecycleScope.launch(Dispatchers.IO) {
@@ -482,6 +466,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                                 toast(getString(R.string.title_import_config_count, newServers.size))
                                 mainViewModel.reloadServerList()
                                 initGroupTab()
+                                // تست خودکار پینگ حذف شد
                             }
                         } else {
                             withContext(Dispatchers.Main) {
@@ -640,7 +625,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
                 toast("تست پینگ در حال انجام است.")
             } else {
                 toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
-                mainViewModel.testAllTcping()
+                mainViewModel.testAllTcping() // فرض بر اینکه این متد هم برای تست دستی استفاده می‌شود
             }
             true
         }
@@ -657,6 +642,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
 		if (MmkvManager.decodeSettingsString(AppConfig.PREF_OUTBOUND_DOMAIN_RESOLVE_METHOD, "1") != "0") {
                 toast(getString(R.string.pre_resolving_domain))
             }
+			
             mainViewModel.createIntelligentSelectionAll()
             true
         }
@@ -936,6 +922,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
 
     override fun onDestroy() {
         super.onDestroy()
+        // متوقف کردن انیمیشن برای جلوگیری از نشت حافظه
         fabAnimator?.cancel()
         fabAnimator = null
         if (isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {

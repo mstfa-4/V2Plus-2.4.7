@@ -61,69 +61,84 @@ class MainRecyclerAdapter(
         if (holder is MainViewHolder) {
             val guid = mainViewModel.serversCache[position].guid
             val profile = mainViewModel.serversCache[position].profile
-            // val isCustom = profile.configType == EConfigType.CUSTOM // در دیزاین جدید فعلا استفاده نمی‌شود
+            val isCustom = profile.configType == EConfigType.CUSTOM
 
-            // دسترسی به CardView اصلی (چون در XML جدید، روت ما MaterialCardView است)
-            // اگر از ViewBinding استفاده می‌کنید، holder.itemMainBinding.root همان CardView است
-            val cardView = holder.itemMainBinding.root as? com.google.android.material.card.MaterialCardView
+            holder.itemView.setBackgroundColor(Color.TRANSPARENT)
+		//	holder.itemView.setBackgroundColor(ContextCompat.getColor(holder.itemView.context, R.color.colorMain))
 
-            // 1. تنظیم رنگ پس‌زمینه (شفاف یا رنگ کارت)
-            // holder.itemView.setBackgroundColor(Color.TRANSPARENT) 
-
-            // 2. تنظیم اطلاعات متنی
+            // Name address
             holder.itemMainBinding.tvName.text = profile.remarks
             holder.itemMainBinding.tvStatistics.text = getAddress(profile)
-            holder.itemMainBinding.tvType.text = profile.configType.name.uppercase()
+            holder.itemMainBinding.tvType.text = profile.configType.name
 
-            // 3. تنظیم پینگ و رنگ آن (منطق جدید رنگی)
+            // TestResult
             val aff = MmkvManager.decodeServerAffiliationInfo(guid)
-            val delay = aff?.testDelayMillis ?: 0L
             holder.itemMainBinding.tvTestResult.text = aff?.getTestDelayString().orEmpty()
-
-            val pingColor = when {
-                delay < 0 -> R.color.colorPingRed       // تایم اوت (قرمز)
-                delay in 1..299 -> R.color.colorPing    // عالی (سبز - فرض بر این است که colorPing سبز است)
-                delay in 300..500 -> android.R.color.holo_orange_dark // متوسط (نارنجی)
-                else -> R.color.colorPingRed            // بد (قرمز)
-            }
-            holder.itemMainBinding.tvTestResult.setTextColor(ContextCompat.getColor(activity, pingColor))
-
-            // 4. نمایش وضعیت انتخاب شده (Selected State)
-            // به جای تغییر layoutIndicator، کادر دور کارت را رنگی می‌کنیم
-            if (guid == MmkvManager.getSelectServer()) {
-                cardView?.strokeColor = ContextCompat.getColor(activity, R.color.colorAccent)
-                cardView?.strokeWidth = 4 // ضخامت کادر برای سرور انتخاب شده
-                cardView?.isChecked = true
+            if ((aff?.testDelayMillis ?: 0L) < 0L) {
+                holder.itemMainBinding.tvTestResult.setTextColor(ContextCompat.getColor(activity, R.color.colorPingRed))
             } else {
-                cardView?.strokeColor = Color.TRANSPARENT
-                cardView?.strokeWidth = 0
-                cardView?.isChecked = false
+                holder.itemMainBinding.tvTestResult.setTextColor(ContextCompat.getColor(activity, R.color.colorPing))
             }
 
-            // 5. تنظیمات سابسکریپشن
+            // layoutIndicator
+            if (guid == MmkvManager.getSelectServer()) {
+                holder.itemMainBinding.layoutIndicator.setBackgroundResource(R.color.colorAccent)
+            } else {
+                holder.itemMainBinding.layoutIndicator.setBackgroundResource(0)
+            }
+
+            // subscription remarks
             val subRemarks = getSubscriptionRemarks(profile)
             holder.itemMainBinding.tvSubscription.text = subRemarks
             holder.itemMainBinding.layoutSubscription.visibility = if (subRemarks.isEmpty()) View.GONE else View.VISIBLE
 
-            // 6. مدیریت کلیک‌ها
-            // کلیک روی کل کارت برای انتخاب سرور
+            // layout
+            if (doubleColumnDisplay) {
+                holder.itemMainBinding.layoutShare.visibility = View.GONE
+                holder.itemMainBinding.layoutEdit.visibility = View.GONE
+                holder.itemMainBinding.layoutRemove.visibility = View.GONE
+                holder.itemMainBinding.layoutMore.visibility = View.GONE
+
+                // share method
+                val shareOptions = if (isCustom) share_method_more.asList().takeLast(3) else share_method_more.asList()
+
+                holder.itemMainBinding.layoutMore.setOnClickListener {
+                    shareServer(guid, profile, position, shareOptions, if (isCustom) 2 else 0)
+                }
+            } else {
+                holder.itemMainBinding.layoutShare.visibility = View.GONE
+                holder.itemMainBinding.layoutEdit.visibility = View.GONE
+                holder.itemMainBinding.layoutRemove.visibility = View.GONE
+                holder.itemMainBinding.layoutMore.visibility = View.GONE
+
+                // share method
+                val shareOptions = if (isCustom) share_method.asList().takeLast(1) else share_method.asList()
+
+                holder.itemMainBinding.layoutShare.setOnClickListener {
+                    shareServer(guid, profile, position, shareOptions, if (isCustom) 2 else 0)
+                }
+
+                holder.itemMainBinding.layoutEdit.setOnClickListener {
+                    editServer(guid, profile)
+                }
+                holder.itemMainBinding.layoutRemove.setOnClickListener {
+                    removeServer(guid, position)
+                }
+            }
+
             holder.itemMainBinding.infoContainer.setOnClickListener {
                 setSelectServer(guid)
             }
-            
-            // اگر می‌خواهید با نگه داشتن طولانی (Long Click) منوی ادیت باز شود:
-            holder.itemMainBinding.infoContainer.setOnLongClickListener {
-                val shareOptions = share_method_more.asList()
-                shareServer(guid, profile, position, shareOptions, 0)
-                true
-            }
-            
-            // مخفی کردن دکمه‌های قدیمی چون در XML جدید آن‌ها را GONE کردیم
-            holder.itemMainBinding.layoutShare.visibility = View.GONE
-            holder.itemMainBinding.layoutEdit.visibility = View.GONE
-            holder.itemMainBinding.layoutRemove.visibility = View.GONE
-            holder.itemMainBinding.layoutMore.visibility = View.GONE
         }
+        // if (holder is FooterViewHolder) {
+        //     if (true) {
+        //         holder.itemFooterBinding.layoutEdit.visibility = View.INVISIBLE
+        //     } else {
+        //         holder.itemFooterBinding.layoutEdit.setOnClickListener {
+        //             Utils.openUri(activity, "${Utils.decode(AppConfig.PromotionUrl)}?t=${System.currentTimeMillis()}")
+        //         }
+        //     }
+        // }
     }
 
     /**
