@@ -162,6 +162,13 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
 
 
     override fun onCreate(savedInstanceState: Bundle?) {
+		if (!MmkvManager.isAppActivated()) {
+			val intent = Intent(this, ActivationActivity::class.java)
+			startActivity(intent)
+			finish()
+			return
+		}
+		
         super.onCreate(savedInstanceState)
         setContentView(binding.root)
         title = getString(R.string.app_name)

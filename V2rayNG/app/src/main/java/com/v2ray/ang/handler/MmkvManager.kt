@@ -26,6 +26,11 @@ object MmkvManager {
     private const val KEY_SELECTED_SERVER = "SELECTED_SERVER"
     private const val KEY_ANG_CONFIGS = "ANG_CONFIGS"
     private const val KEY_SUB_IDS = "SUB_IDS"
+    
+    // --- Added for Activation System ---
+    private const val KEY_IS_ACTIVATED = "KEY_IS_ACTIVATED"
+    private const val KEY_USER_TOKEN = "KEY_USER_TOKEN"
+    // -----------------------------------
 
     //private val profileStorage by lazy { MMKV.mmkvWithID(ID_PROFILE_CONFIG, MMKV.MULTI_PROCESS_MODE) }
     private val mainStorage by lazy { MMKV.mmkvWithID(ID_MAIN, MMKV.MULTI_PROCESS_MODE) }
@@ -35,6 +40,37 @@ object MmkvManager {
     private val subStorage by lazy { MMKV.mmkvWithID(ID_SUB, MMKV.MULTI_PROCESS_MODE) }
     private val assetStorage by lazy { MMKV.mmkvWithID(ID_ASSET, MMKV.MULTI_PROCESS_MODE) }
     private val settingsStorage by lazy { MMKV.mmkvWithID(ID_SETTING, MMKV.MULTI_PROCESS_MODE) }
+
+    //endregion
+
+    //region Activation System
+
+    /**
+     * Checks if the app is activated via token.
+     * @return true if activated, false otherwise.
+     */
+    fun isAppActivated(): Boolean {
+        // We use settingsStorage to keep it consistent with other boolean settings
+        return decodeSettingsBool(KEY_IS_ACTIVATED, false)
+    }
+
+    /**
+     * Sets the activation status and stores the user token.
+     * @param activated Status of activation.
+     * @param token The token used for activation.
+     */
+    fun setAppActivated(activated: Boolean, token: String) {
+        encodeSettings(KEY_IS_ACTIVATED, activated)
+        encodeSettings(KEY_USER_TOKEN, token)
+    }
+
+    /**
+     * Retrieves the stored user token.
+     * @return The token string or empty if not found.
+     */
+    fun getUserToken(): String {
+        return decodeSettingsString(KEY_USER_TOKEN) ?: ""
+    }
 
     //endregion
 
