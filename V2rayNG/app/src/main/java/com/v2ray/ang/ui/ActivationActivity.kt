@@ -1,79 +1,106 @@
 package com.v2ray.ang.ui
 
+import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
-import android.widget.Button
-import android.widget.EditText
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
-import com.v2ray.ang.R // فرض بر این است که ریسورس‌ها موجودند
+import androidx.lifecycle.lifecycleScope
+import com.v2ray.ang.R
+import com.v2ray.ang.databinding.ActivityActivationBinding
 import com.v2ray.ang.handler.MmkvManager
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 
 class ActivationActivity : BaseActivity() {
 
+    private lateinit var binding: ActivityActivationBinding
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_activation) // باید فایل xml آن را بسازید
+        binding = ActivityActivationBinding.inflate(layoutInflater)
+        setContentView(binding.root)
 
-        val etToken = findViewById<EditText>(R.id.etToken)
-        val btnSubmit = findViewById<Button>(R.id.btnSubmit)
+        // عنوان صفحه را مخفی کن تا دیزاین تمام صفحه تمیزتر باشد (اختیاری)
+        supportActionBar?.hide()
 
-        btnSubmit.setOnClickListener {
-            val token = etToken.text.toString().trim()
+        binding.btnSubmit.setOnClickListener {
+            val token = binding.etToken.text.toString().trim()
             if (token.isNotEmpty()) {
                 checkTokenOnServer(token)
+            } else {
+                binding.layoutToken.error = getString(R.string.activation_msg_empty)
             }
+        }
+        
+        // حذف ارور وقتی کاربر شروع به تایپ میکند
+        binding.etToken.setOnKeyListener { _, _, _ ->
+            binding.layoutToken.error = null
+            false
         }
     }
 
     private fun checkTokenOnServer(token: String) {
-        // دریافت شناسه دستگاه
         val androidId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)
         
-        // آدرس API شما برای بررسی توکن
-        val apiUrl = "https://your-server.com/verify.php?token=$token&hwid=$androidId"
+        // دریافت لینک از strings.xml
+        val baseUrl = getString(R.string.activation_base_url)
+        val fullUrl = "$baseUrl?token=$token&hwid=$androidId"
 
-        GlobalScope.launch(Dispatchers.IO) {
+        // تغییر وضعیت UI به حالت لودینگ
+        setLoading(true)
+
+        lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val url = URL(apiUrl)
+                val url = URL(fullUrl)
                 val conn = url.openConnection() as HttpURLConnection
-                conn.connectTimeout = 5000
+                conn.connectTimeout = 10000
+                conn.readTimeout = 10000
+                conn.requestMethod = "GET"
                 
                 val responseCode = conn.responseCode
-                val responseText = conn.inputStream.bufferedReader().readText()
+                val responseText = conn.inputStream.bufferedReader().readText().trim()
 
-                launch(Dispatchers.Main) {
-                    // فرض می‌کنیم سرور اگر اوکی باشد کلمه "OK" را برمی‌گرداند
-                    if (responseCode == 200 && responseText.trim() == "OK") {
+                withContext(Dispatchers.Main) {
+                    setLoading(false)
+
+                    if (responseCode == 200 && responseText == "OK") {
+                        // موفقیت
                         MmkvManager.setAppActivated(true, token)
-                        Toast.makeText(this@ActivationActivity, "فعال‌سازی موفق بود", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@ActivationActivity, R.string.activation_msg_success, Toast.LENGTH_LONG).show()
                         
-                        // رفتن به صفحه اصلی
-                        finish() 
-                        // چون MainActivity منتظر بود، باید دوباره آن را صدا بزنیم یا فقط finish کنیم اگر در مسیر درست باشد
-                        // بهتر است اینجا MainActivity را دوباره استارت کنیم:
-                        val intent = android.content.Intent(this@ActivationActivity, MainActivity::class.java)
+                        val intent = Intent(this@ActivationActivity, MainActivity::class.java)
                         startActivity(intent)
+                        finish()
                     } else {
-                        Toast.makeText(this@ActivationActivity, "توکن نامعتبر یا منقضی شده است", Toast.LENGTH_LONG).show()
+                        // مدیریت خطاها بر اساس پاسخ سرور
+                        val errorMsg = when (responseText) {
+                            "INVALID_TOKEN" -> getString(R.string.activation_msg_invalid)
+                            "ALREADY_USED" -> getString(R.string.activation_msg_used)
+                            "MISSING_PARAMS" -> getString(R.string.activation_msg_incomplete)
+                            else -> getString(R.string.activation_msg_error) + ": $responseText"
+                        }
+                        binding.layoutToken.error = errorMsg
                     }
                 }
             } catch (e: Exception) {
-                launch(Dispatchers.Main) {
-                    Toast.makeText(this@ActivationActivity, "خطا در ارتباط با سرور", Toast.LENGTH_SHORT).show()
+                withContext(Dispatchers.Main) {
+                    setLoading(false)
+                    Toast.makeText(this@ActivationActivity, getString(R.string.activation_msg_error), Toast.LENGTH_SHORT).show()
                 }
             }
         }
     }
-    
-    // غیرفعال کردن دکمه بازگشت تا کاربر نتواند از این صفحه فرار کند
+
+    private fun setLoading(isLoading: Boolean) {
+        binding.btnSubmit.isEnabled = !isLoading
+        binding.etToken.isEnabled = !isLoading
+        binding.btnSubmit.text = if (isLoading) getString(R.string.activation_checking) else getString(R.string.activation_btn)
+    }
+
     override fun onBackPressed() {
-        // هیچ کاری نکن (یا اپ را ببند)
         moveTaskToBack(true)
     }
 }
