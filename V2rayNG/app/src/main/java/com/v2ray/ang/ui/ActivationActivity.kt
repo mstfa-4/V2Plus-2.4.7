@@ -14,18 +14,22 @@ import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 
+// حتما باید از BaseActivity ارث بری کند
 class ActivationActivity : BaseActivity() {
 
     private lateinit var binding: ActivityActivationBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        
+        // این خط برای جلوگیری از کرش احتمالی در برخی نسخه‌های بایندینگ
         binding = ActivityActivationBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // عنوان صفحه را مخفی کن تا دیزاین تمام صفحه تمیزتر باشد (اختیاری)
+        // مخفی کردن اکشن بار برای زیبایی بیشتر
         supportActionBar?.hide()
 
+        // تنظیم لیسنر دکمه
         binding.btnSubmit.setOnClickListener {
             val token = binding.etToken.text.toString().trim()
             if (token.isNotEmpty()) {
@@ -34,8 +38,8 @@ class ActivationActivity : BaseActivity() {
                 binding.layoutToken.error = getString(R.string.activation_msg_empty)
             }
         }
-        
-        // حذف ارور وقتی کاربر شروع به تایپ میکند
+
+        // حذف ارور وقتی کاربر تایپ می‌کند
         binding.etToken.setOnKeyListener { _, _, _ ->
             binding.layoutToken.error = null
             false
@@ -44,12 +48,9 @@ class ActivationActivity : BaseActivity() {
 
     private fun checkTokenOnServer(token: String) {
         val androidId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)
-        
-        // دریافت لینک از strings.xml
         val baseUrl = getString(R.string.activation_base_url)
         val fullUrl = "$baseUrl?token=$token&hwid=$androidId"
 
-        // تغییر وضعیت UI به حالت لودینگ
         setLoading(true)
 
         lifecycleScope.launch(Dispatchers.IO) {
@@ -65,9 +66,7 @@ class ActivationActivity : BaseActivity() {
 
                 withContext(Dispatchers.Main) {
                     setLoading(false)
-
                     if (responseCode == 200 && responseText == "OK") {
-                        // موفقیت
                         MmkvManager.setAppActivated(true, token)
                         Toast.makeText(this@ActivationActivity, R.string.activation_msg_success, Toast.LENGTH_LONG).show()
                         
@@ -75,12 +74,11 @@ class ActivationActivity : BaseActivity() {
                         startActivity(intent)
                         finish()
                     } else {
-                        // مدیریت خطاها بر اساس پاسخ سرور
                         val errorMsg = when (responseText) {
                             "INVALID_TOKEN" -> getString(R.string.activation_msg_invalid)
                             "ALREADY_USED" -> getString(R.string.activation_msg_used)
                             "MISSING_PARAMS" -> getString(R.string.activation_msg_incomplete)
-                            else -> getString(R.string.activation_msg_error) + ": $responseText"
+                            else -> getString(R.string.activation_msg_error)
                         }
                         binding.layoutToken.error = errorMsg
                     }
@@ -99,7 +97,8 @@ class ActivationActivity : BaseActivity() {
         binding.etToken.isEnabled = !isLoading
         binding.btnSubmit.text = if (isLoading) getString(R.string.activation_checking) else getString(R.string.activation_btn)
     }
-
+    
+    // جلوگیری از دکمه بازگشت
     override fun onBackPressed() {
         moveTaskToBack(true)
     }
