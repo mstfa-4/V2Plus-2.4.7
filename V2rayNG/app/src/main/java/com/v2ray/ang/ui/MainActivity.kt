@@ -161,7 +161,9 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     private val disposables = CompositeDisposable()
 
 
-    override fun onCreate(savedInstanceState: Bundle?) {
+    override fun onCreate(savedInstanceState: Bundle?) {	
+        super.onCreate(savedInstanceState)
+		
 		if (!MmkvManager.isAppActivated()) {
 			val intent = Intent(this, ActivationActivity::class.java)
 			startActivity(intent)
@@ -169,7 +171,6 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
 			return
 		}
 		
-        super.onCreate(savedInstanceState)
         setContentView(binding.root)
         title = getString(R.string.app_name)
         setSupportActionBar(binding.toolbar)
