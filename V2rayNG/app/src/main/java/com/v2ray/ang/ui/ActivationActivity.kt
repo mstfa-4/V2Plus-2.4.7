@@ -105,4 +105,14 @@ class ActivationActivity : BaseActivity() {
     override fun onBackPressed() {
         moveTaskToBack(true)
     }
+
+    // این تابع را به انتهای کلاس ActivationActivity اضافه کنید
+    private fun showError(msg: String) {
+        // اگر از TextInputLayout استفاده می‌کنید (کد قبلی):
+        binding.layoutToken.error = msg
+        
+        // نکته: اگر لی‌اوت را تغییر دادید و از TextView ساده (tvError) استفاده می‌کنید، کد بالا را پاک کرده و این را بگذارید:
+        // binding.tvError.text = msg
+        // binding.tvError.visibility = android.view.View.VISIBLE
+    }
 }
