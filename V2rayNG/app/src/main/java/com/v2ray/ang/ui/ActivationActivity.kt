@@ -84,9 +84,12 @@ class ActivationActivity : BaseActivity() {
                     }
                 }
             } catch (e: Exception) {
+                e.printStackTrace() // چاپ خطا در لاگ برای بررسی فنی
                 withContext(Dispatchers.Main) {
                     setLoading(false)
-                    Toast.makeText(this@ActivationActivity, getString(R.string.activation_msg_error), Toast.LENGTH_SHORT).show()
+                    // نمایش متن دقیق تکنیکال خطا به جای پیام کلی
+                    val exactError = e.message ?: e.toString()
+                    showError("Error Details: $exactError")
                 }
             }
         }
