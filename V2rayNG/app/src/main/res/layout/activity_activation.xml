@@ -1,13 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout 
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="?android:attr/colorBackground"
     android:gravity="center"
     android:orientation="vertical"
-    android:padding="32dp"
-    android:background="?android:attr/colorBackground">
+    android:padding="32dp">
 
     <ImageView
         android:layout_width="80dp"
@@ -19,9 +17,9 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="8dp"
+        android:layout_marginBottom="16dp"
         android:text="@string/activation_title"
-        android:textAppearance="?attr/textAppearanceHeadline5"
+        android:textAppearance="?android:attr/textAppearanceLarge"
         android:textColor="?android:attr/textColorPrimary"
         android:textStyle="bold" />
 
@@ -31,34 +29,39 @@
         android:layout_marginBottom="32dp"
         android:gravity="center"
         android:text="@string/activation_desc"
-        android:textAppearance="?attr/textAppearanceBody2"
+        android:textAppearance="?android:attr/textAppearanceMedium"
         android:textColor="?android:attr/textColorSecondary" />
 
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/layoutToken"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
+    <EditText
+        android:id="@+id/etToken"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:layout_marginBottom="8dp"
+        android:background="@android:drawable/edit_text"
+        android:hint="@string/activation_input_hint"
+        android:inputType="textCapCharacters"
+        android:maxLines="1"
+        android:padding="12dp"
+        android:textColor="?android:attr/textColorPrimary" />
+        
+    <TextView
+        android:id="@+id/tvError"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="24dp"
-        android:hint="@string/activation_input_hint"
-        app:startIconDrawable="@drawable/ic_lock_24dp">
+        android:textColor="#FF0000"
+        android:visibility="gone"
+        android:textSize="14sp"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp" />
 
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/etToken"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:inputType="textCapCharacters"
-            android:maxLines="1"
-            android:textColor="?android:attr/textColorPrimary" />
-    </com.google.android.material.textfield.TextInputLayout>
-
-    <com.google.android.material.button.MaterialButton
+    <Button
         android:id="@+id/btnSubmit"
         android:layout_width="match_parent"
         android:layout_height="56dp"
+        android:backgroundTint="@color/colorAccent"
         android:text="@string/activation_btn"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        app:cornerRadius="8dp" />
+        android:textColor="@android:color/white"
+        android:textStyle="bold" />
 
 </LinearLayout>
