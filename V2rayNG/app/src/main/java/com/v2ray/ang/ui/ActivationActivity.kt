@@ -9,6 +9,7 @@ import androidx.lifecycle.lifecycleScope
 import com.v2ray.ang.R
 import com.v2ray.ang.databinding.ActivityActivationBinding
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.dto.SubscriptionItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -21,10 +22,9 @@ class ActivationActivity : BaseActivity() {
     private lateinit var binding: ActivityActivationBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        // ۱. سوپر حتما باید اولین خط باشد
+        // حتما اولین خط باشد
         super.onCreate(savedInstanceState)
         
-        // ۲. بایندینگ و لی‌اوت
         binding = ActivityActivationBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -69,7 +69,6 @@ class ActivationActivity : BaseActivity() {
 
                 val responseCode = conn.responseCode
                 
-                // خواندن متن پاسخ
                 val stream = if (responseCode in 200..299) conn.inputStream else conn.errorStream
                 val responseText = stream?.bufferedReader()?.use { it.readText() }?.trim() ?: "{}"
 
@@ -77,20 +76,26 @@ class ActivationActivity : BaseActivity() {
                     setLoading(false)
                     
                     try {
-                        // --- پارس کردن JSON ---
-                        // تلاش برای تبدیل پاسخ سرور به آبجکت JSON
                         val json = JSONObject(responseText)
                         val isSuccess = json.optBoolean("success", false)
                         val message = json.optString("message", "")
                         
                         if (responseCode == 200 && isSuccess) {
-                            // فعال‌سازی موفق
+                            // 1. فعال‌سازی در برنامه
                             MmkvManager.setAppActivated(true, token)
+                            
+                            // 2. افزودن خودکار لینک اشتراک
+                            // لینک اشتراک را بر اساس ساختار سایت خود تنظیم کنید
+                            // مثلا: http://site.com/?token=XYZ
+                            // اینجا ما از همان fullUrl یا یک فرمت خاص استفاده میکنیم
+                            // فرض میکنیم لینک اشتراک جداگانه است:
+                            val subUrl = getString(R.string.activation_base_url).split("?")[0] + "?token=" + token
+                            importSubscription(subUrl, "Premium Sub")
+
                             Toast.makeText(this@ActivationActivity, R.string.activation_msg_success, Toast.LENGTH_LONG).show()
                             startActivity(Intent(this@ActivationActivity, MainActivity::class.java))
                             finish()
                         } else {
-                            // نمایش خطای مدیریت شده سرور
                             val errorMsg = when (message) {
                                 "INVALID_TOKEN" -> getString(R.string.activation_msg_invalid)
                                 "ALREADY_USED" -> getString(R.string.activation_msg_used)
@@ -101,7 +106,6 @@ class ActivationActivity : BaseActivity() {
                         }
 
                     } catch (e: Exception) {
-                        // اگر پاسخ JSON نبود (مثلا خطای HTML سرور یا فیلترینگ)
                         e.printStackTrace()
                         if (responseCode == 404) {
                             showError("خطای ۴۰۴: آدرس API اشتباه است")
@@ -117,6 +121,19 @@ class ActivationActivity : BaseActivity() {
                     showError("Connection Error: ${e.message}")
                 }
             }
+        }
+    }
+
+    private fun importSubscription(url: String, remark: String) {
+        try {
+            val subItem = SubscriptionItem()
+            subItem.remarks = remark
+            subItem.url = url
+            subItem.enabled = true
+            MmkvManager.importSubscription(subItem)
+        } catch (e: Exception) {
+            e.printStackTrace()
+            // خطا در افزودن اشتراک، اما فعال‌سازی انجام شده است
         }
     }
 
