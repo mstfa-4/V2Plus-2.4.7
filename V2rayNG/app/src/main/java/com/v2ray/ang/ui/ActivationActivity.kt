@@ -49,7 +49,9 @@ class ActivationActivity : BaseActivity() {
     private fun checkTokenOnServer(token: String) {
         val androidId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)
         val baseUrl = getString(R.string.activation_base_url)
-        val fullUrl = "$baseUrl?token=$token&hwid=$androidId"
+        val separator = if (baseUrl.contains("?")) "&" else "?"
+        
+        val fullUrl = "$baseUrl${separator}token=$token&hwid=$androidId"
 
         setLoading(true)
 
