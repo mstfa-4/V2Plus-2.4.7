@@ -3,6 +3,7 @@ package com.v2ray.ang.ui
 import android.content.Intent
 import android.os.Bundle
 import android.provider.Settings
+import android.view.View
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
 import com.v2ray.ang.R
@@ -14,7 +15,6 @@ import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.URL
 
-// حتما باید از BaseActivity ارث بری کند
 class ActivationActivity : BaseActivity() {
 
     private lateinit var binding: ActivityActivationBinding
@@ -22,26 +22,28 @@ class ActivationActivity : BaseActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         
-        // این خط برای جلوگیری از کرش احتمالی در برخی نسخه‌های بایندینگ
+        // راه‌اندازی ViewBinding
         binding = ActivityActivationBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        // مخفی کردن اکشن بار برای زیبایی بیشتر
+        // مخفی کردن نوار عنوان برای زیبایی بیشتر
         supportActionBar?.hide()
 
-        // تنظیم لیسنر دکمه
+        // تنظیم عملکرد دکمه
         binding.btnSubmit.setOnClickListener {
             val token = binding.etToken.text.toString().trim()
             if (token.isNotEmpty()) {
+                // مخفی کردن ارور قبلی
+                binding.tvError.visibility = View.GONE
                 checkTokenOnServer(token)
             } else {
-                binding.layoutToken.error = getString(R.string.activation_msg_empty)
+                showError(getString(R.string.activation_msg_empty))
             }
         }
 
-        // حذف ارور وقتی کاربر تایپ می‌کند
+        // حذف پیام ارور وقتی کاربر شروع به تایپ می‌کند
         binding.etToken.setOnKeyListener { _, _, _ ->
-            binding.layoutToken.error = null
+            binding.tvError.visibility = View.GONE
             false
         }
     }
@@ -49,9 +51,15 @@ class ActivationActivity : BaseActivity() {
     private fun checkTokenOnServer(token: String) {
         val androidId = Settings.Secure.getString(contentResolver, Settings.Secure.ANDROID_ID)
         val baseUrl = getString(R.string.activation_base_url)
-        val separator = if (baseUrl.contains("?")) "&" else "?"
         
+        // --- بخش اصلاح شده برای جلوگیری از مشکل آدرس ---
+        // بررسی می‌کند که آیا آدرس خودش علامت سوال دارد یا خیر
+        val separator = if (baseUrl.contains("?")) "&" else "?"
         val fullUrl = "$baseUrl${separator}token=$token&hwid=$androidId"
+        // -----------------------------------------------
+
+        // چاپ آدرس در لاگ برای دیباگ (در پایین اندروید استودیو قابل مشاهده است)
+        android.util.Log.d("V2RayLicense", "Requesting: $fullUrl")
 
         setLoading(true)
 
@@ -59,62 +67,71 @@ class ActivationActivity : BaseActivity() {
             try {
                 val url = URL(fullUrl)
                 val conn = url.openConnection() as HttpURLConnection
-                conn.connectTimeout = 10000
-                conn.readTimeout = 10000
+                conn.connectTimeout = 15000 // ۱۵ ثانیه زمان انتظار
+                conn.readTimeout = 15000
                 conn.requestMethod = "GET"
-                
+                conn.setRequestProperty("User-Agent", "V2RayManager")
+
                 val responseCode = conn.responseCode
-                val responseText = conn.inputStream.bufferedReader().readText().trim()
+                android.util.Log.d("V2RayLicense", "Response Code: $responseCode")
+
+                // خواندن پاسخ سرور (چه موفق، چه خطا)
+                val stream = if (responseCode in 200..299) conn.inputStream else conn.errorStream
+                val responseText = stream?.bufferedReader()?.use { it.readText() }?.trim() ?: ""
+                
+                android.util.Log.d("V2RayLicense", "Response Text: $responseText")
 
                 withContext(Dispatchers.Main) {
                     setLoading(false)
+                    
                     if (responseCode == 200 && responseText == "OK") {
+                        // --- موفقیت ---
                         MmkvManager.setAppActivated(true, token)
                         Toast.makeText(this@ActivationActivity, R.string.activation_msg_success, Toast.LENGTH_LONG).show()
                         
-                        val intent = Intent(this@ActivationActivity, MainActivity::class.java)
-                        startActivity(intent)
+                        // رفتن به صفحه اصلی
+                        startActivity(Intent(this@ActivationActivity, MainActivity::class.java))
                         finish()
                     } else {
-                        val errorMsg = when (responseText) {
-                            "INVALID_TOKEN" -> getString(R.string.activation_msg_invalid)
-                            "ALREADY_USED" -> getString(R.string.activation_msg_used)
-                            "MISSING_PARAMS" -> getString(R.string.activation_msg_incomplete)
-                            else -> getString(R.string.activation_msg_error)
+                        // --- مدیریت خطاها ---
+                        val msg = when {
+                            responseCode == 404 -> "خطای ۴۰۴: آدرس API در سرور پیدا نشد."
+                            responseText == "INVALID_TOKEN" -> getString(R.string.activation_msg_invalid)
+                            responseText == "ALREADY_USED" -> getString(R.string.activation_msg_used)
+                            responseText == "MISSING_PARAMS" -> "اطلاعات ناقص ارسال شد."
+                            else -> "خطای سرور ($responseCode): $responseText"
                         }
-                        binding.layoutToken.error = errorMsg
+                        showError(msg)
                     }
                 }
             } catch (e: Exception) {
-                e.printStackTrace() // چاپ خطا در لاگ برای بررسی فنی
+                e.printStackTrace()
+                android.util.Log.e("V2RayLicense", "Error: ${e.message}")
+
                 withContext(Dispatchers.Main) {
                     setLoading(false)
-                    // نمایش متن دقیق تکنیکال خطا به جای پیام کلی
-                    val exactError = e.message ?: e.toString()
-                    showError("Error Details: $exactError")
+                    // نمایش خطای دقیق تکنیکال (مثل قطعی اینترنت یا SSL)
+                    showError("Connection Error: ${e.message}")
                 }
             }
         }
     }
 
+    // تابع کمکی برای نمایش خطا در TextView قرمز رنگ
+    private fun showError(msg: String) {
+        binding.tvError.text = msg
+        binding.tvError.visibility = View.VISIBLE
+    }
+
+    // تابع کمکی برای تغییر وضعیت دکمه هنگام لودینگ
     private fun setLoading(isLoading: Boolean) {
         binding.btnSubmit.isEnabled = !isLoading
         binding.etToken.isEnabled = !isLoading
         binding.btnSubmit.text = if (isLoading) getString(R.string.activation_checking) else getString(R.string.activation_btn)
     }
     
-    // جلوگیری از دکمه بازگشت
+    // جلوگیری از بسته شدن برنامه با دکمه برگشت
     override fun onBackPressed() {
         moveTaskToBack(true)
-    }
-
-    // این تابع را به انتهای کلاس ActivationActivity اضافه کنید
-    private fun showError(msg: String) {
-        // اگر از TextInputLayout استفاده می‌کنید (کد قبلی):
-        binding.layoutToken.error = msg
-        
-        // نکته: اگر لی‌اوت را تغییر دادید و از TextView ساده (tvError) استفاده می‌کنید، کد بالا را پاک کرده و این را بگذارید:
-        // binding.tvError.text = msg
-        // binding.tvError.visibility = android.view.View.VISIBLE
     }
 }
