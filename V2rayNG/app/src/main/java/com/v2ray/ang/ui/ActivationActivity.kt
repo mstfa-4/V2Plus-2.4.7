@@ -130,7 +130,13 @@ class ActivationActivity : BaseActivity() {
             subItem.remarks = remark
             subItem.url = url
             subItem.enabled = true
-            MmkvManager.importSubscription(subItem)
+            
+            // --- بخش اصلاح شده ---
+            // استفاده از encodeSubscription به جای importSubscription
+            // ارسال رشته خالی برای ایجاد خودکار شناسه (UUID)
+            MmkvManager.encodeSubscription("", subItem)
+            // ---------------------
+            
         } catch (e: Exception) {
             e.printStackTrace()
             // خطا در افزودن اشتراک، اما فعال‌سازی انجام شده است
