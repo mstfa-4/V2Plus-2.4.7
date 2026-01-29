@@ -25,5 +25,3 @@
 -dontwarn org.bouncycastle.jsse.provider.**
 -dontwarn org.conscrypt.**
 -dontwarn org.openjsse.**
-
--keep class com.v2ray.ang.dto.** { *; }
