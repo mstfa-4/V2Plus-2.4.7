@@ -9,7 +9,6 @@ import androidx.lifecycle.lifecycleScope
 import com.v2ray.ang.R
 import com.v2ray.ang.databinding.ActivityActivationBinding
 import com.v2ray.ang.handler.MmkvManager
-import com.v2ray.ang.dto.SubscriptionItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -84,13 +83,8 @@ class ActivationActivity : BaseActivity() {
                             // 1. فعال‌سازی در برنامه
                             MmkvManager.setAppActivated(true, token)
                             
-                            // 2. افزودن خودکار لینک اشتراک
-                            // لینک اشتراک را بر اساس ساختار سایت خود تنظیم کنید
-                            // مثلا: http://site.com/?token=XYZ
-                            // اینجا ما از همان fullUrl یا یک فرمت خاص استفاده میکنیم
-                            // فرض میکنیم لینک اشتراک جداگانه است:
-                            val subUrl = getString(R.string.activation_base_url).split("?")[0] + "?token=" + token
-                            importSubscription(subUrl, "Premium Sub")
+                            // *** تغییر: بخش افزودن اشتراک از اینجا حذف شد ***
+                            // وظیفه افزودن اشتراک Liara اکنون بر عهده MainActivity است.
 
                             Toast.makeText(this@ActivationActivity, R.string.activation_msg_success, Toast.LENGTH_LONG).show()
                             startActivity(Intent(this@ActivationActivity, MainActivity::class.java))
@@ -124,24 +118,7 @@ class ActivationActivity : BaseActivity() {
         }
     }
 
-    private fun importSubscription(url: String, remark: String) {
-        try {
-            val subItem = SubscriptionItem()
-            subItem.remarks = remark
-            subItem.url = url
-            subItem.enabled = true
-            
-            // --- بخش اصلاح شده ---
-            // استفاده از encodeSubscription به جای importSubscription
-            // ارسال رشته خالی برای ایجاد خودکار شناسه (UUID)
-            MmkvManager.encodeSubscription("", subItem)
-            // ---------------------
-            
-        } catch (e: Exception) {
-            e.printStackTrace()
-            // خطا در افزودن اشتراک، اما فعال‌سازی انجام شده است
-        }
-    }
+    // متد importSubscription به طور کامل حذف شد چون دیگر استفاده نمی‌شود
 
     private fun showError(msg: String) {
         binding.tvError.text = msg
