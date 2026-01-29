@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">09027957284</string>
-    <string name="title_server" translatable="false">09027957284</string>
+    <string name="app_name" translatable="false">09308360886</string>
+    <string name="title_server" translatable="false">09308360886</string>
 	<string name="activation_base_url">http://v2pg.v2pg.runflare.run/?vlm_action=verify</string>
     <string name="app_widget_name">Switch</string>
     <string name="app_tile_name">Switch</string>
