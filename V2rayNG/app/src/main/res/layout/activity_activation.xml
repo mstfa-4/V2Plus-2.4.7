@@ -17,7 +17,7 @@
             android:layout_width="100dp"
             android:layout_height="100dp"
             android:layout_marginBottom="32dp"
-            android:src="@mipmap/ic_launcher"
+            android:src="@drawable/license_24px" 
             app:tint="?android:attr/colorPrimary" />
 
         <TextView
