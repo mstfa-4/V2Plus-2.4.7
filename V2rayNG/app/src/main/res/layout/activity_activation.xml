@@ -24,7 +24,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/activation_title"
-            android:textAppearance="?android:attr/textAppearanceHeadline5"
+            android:textAppearance="?android:attr/textAppearanceLarge"
             android:textColor="?android:attr/textColorPrimary"
             android:textStyle="bold" />
 
@@ -35,7 +35,7 @@
             android:layout_marginBottom="32dp"
             android:gravity="center"
             android:text="@string/activation_desc"
-            android:textAppearance="?android:attr/textAppearanceBody2"
+            android:textAppearance="?android:attr/textAppearanceMedium"
             android:textColor="?android:attr/textColorSecondary" />
 
         <androidx.cardview.widget.CardView
@@ -63,11 +63,13 @@
                     android:id="@+id/etToken"
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
+                    android:background="@android:drawable/edit_text"
                     android:paddingHorizontal="12dp"
                     android:singleLine="true"
                     android:textSize="16sp"
                     android:textColor="?android:attr/textColorPrimary"/>
-                    <TextView
+
+                <TextView
                     android:id="@+id/tvError"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
