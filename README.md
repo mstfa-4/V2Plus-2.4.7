@@ -17,6 +17,14 @@ git submodule update --remote
 git submodule add ###
 ```
 
+```
+rmdir /s /q .git\modules\###
+```
+
+```
+git rm --cached ###
+```
+
 ### GitHub Actions
 
 #### APP_KEYSTORE_ALIAS
