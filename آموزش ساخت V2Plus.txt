@@ -1,0 +1,926 @@
+لیست نهایی و تکمیل شده برای انتقال کامل
+
+Dependencies & Configs:
+
+1. app/build.gradle.kts (افزودن پلاگین گوگل و کتابخانه‌های فایربیس/گلاید)
+1.1. الف) افزودن پلاگین گوگل سرویس: در ابتدای فایل، در بلوک plugins، خط مربوط به گوگل سرویس را اضافه کنید (معمولاً در خط آخر این بلوک قرار می‌گیرد):
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    // خط زیر را اضافه کنید:
+    id("com.google.gms.google-services") version "4.4.2"
+}
+1.2. ب) افزودن کتابخانه‌های فایربیس و گلاید: به پایین فایل بروید و در بلوک dependencies، کدهای زیر را اضافه کنید. این‌ها کتابخانه‌های لازم برای نوتیفیکیشن و لود کردن عکس‌ها هستند:
+dependencies {
+    // ... سایر وابستگی‌های موجود ...
+
+    // === افزودن کتابخانه‌های V2Plus ===
+
+// Retrofit & Network
+implementation("com.squareup.retrofit2:retrofit:2.9.0")
+implementation("com.squareup.retrofit2:converter-gson:2.9.0")
+implementation("com.squareup.retrofit2:adapter-rxjava2:2.9.0")
+implementation("com.squareup.okhttp3:logging-interceptor:4.9.3")
+
+// RxJava
+implementation("io.reactivex.rxjava2:rxjava:2.2.21")
+implementation("io.reactivex.rxjava2:rxandroid:2.1.1")
+    // Firebase BoM (مدیریت نسخه‌های فایربیس)
+    implementation(platform("com.google.firebase:firebase-bom:33.15.0"))
+    
+    // ماژول‌های فایربیس
+    implementation("com.google.firebase:firebase-analytics")
+    implementation("com.google.firebase:firebase-messaging")
+    implementation("com.google.firebase:firebase-inappmessaging-display")
+
+    // کتابخانه Glide (برای نمایش عکس در نوتیفیکیشن)
+    implementation("com.github.bumptech.glide:glide:4.16.0")
+}
+
+1.3 applicationId: در فایل build.gradle.kts، بخش defaultConfig را چک کنید. شناسه applicationId در V2RayNG برابر با com.v2ray.ang است. اگر می‌خواهید از فایل google-services.json متعلق به V2Plus استفاده کنید، باید این شناسه را به com.v2plus.ang تغییر دهید،
+
+1.4. محتوای بخش applicationVariants.all را با مقدار زیر جایگزین کنید
+
+// === شروع بخش اصلاح‌شده ===
+    val appName = project.findProperty("app_name") as? String ?: "v2plus"
+
+    applicationVariants.all {
+        val variant = this
+        val versionCodes = mapOf(
+            "armeabi-v7a" to 2, "arm64-v8a" to 1, "universal" to 0
+        )
+
+        variant.outputs
+            .map { it as com.android.build.gradle.internal.api.ApkVariantOutputImpl }
+            .forEach { output ->
+                val abi = output.getFilter("ABI") ?: "universal"
+                output.outputFileName = "${appName}_${variant.versionName}_${abi}.apk"
+                if (versionCodes.containsKey(abi)) {
+                    output.versionCodeOverride = (100 * variant.versionCode + versionCodes[abi]!!).plus(5000000)
+                }
+            }
+    }
+
+    // === پایان بخش اصلاح‌شده ===
+
+1.5. مقدار بخش productFlavors را با کد زیر جایگزین کنید:
+
+productFlavors {
+        create("fdroid") {
+            dimension = "distribution"
+            buildConfigField("String", "DISTRIBUTION", "\"F-Droid\"")
+        }
+    }
+
+2. app/google-services.json (جدید - کپی فایل)
+دستور کار: فایل google-services.json را از مسیر V2Plus/app/ کپی کرده و دقیقاً در پوشه V2rayNG/app/ قرار دهید.
+3. در فایل MainViewModel.kt مقدار زیر را در class MainViewModel در زیر بقیه val ها وارد کنید:
+val startVpnConnection = MutableLiveData<Boolean>()
+
+4. در فایل  menu_main.xml مقدار زیر را در زیر دکمه servie_restart اضافه کنید
+
+<item
+        android:id="@+id/refresh_servers"
+        android:title="@string/refresh_servers"
+        app:showAsAction="never" />
+
+3. app/proguard-rules.pro (به‌روزرسانی قوانین)
+3.1. خطوط زیر را به انتهای فایل proguard-rules.pro در V2RayNG اضافه کنید:
+# Firebase & Glide Rules
+-keep class com.google.firebase.** { *; }
+-keep class com.bumptech.glide.** { *; }
+
+4. AndroidManifest.xml (مجوزها + ثبت اکتیویتی/سرویس)
+4.1. فایل app/src/main/AndroidManifest.xml را در V2RayNG باز کنید:
+
+الف) افزودن مجوزها (Permissions): در بالای فایل، جایی که تگ‌های <uses-permission> قرار دارند، موارد زیر را اضافه کنید (اگر از قبل وجود ندارند):
+<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+<uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+
+4.2. ب) ثبت اکتیویتی و سرویس جدید: داخل تگ <application>، قبل از بسته شدن آن </application>، کدهای مربوط به صفحه فعال‌سازی و سرویس فایربیس را اضافه کنید:
+<activity
+        android:name=".ui.ActivationActivity"
+        android:label="Activation"
+        android:screenOrientation="portrait"
+        android:theme="@style/Theme.MaterialComponents.DayNight.NoActionBar"
+        android:windowSoftInputMode="adjustResize"
+        android:exported="false" />
+
+    <service
+        android:name=".MyFirebaseMessagingService"
+        android:exported="false">
+        <intent-filter>
+            <action android:name="com.google.firebase.MESSAGING_EVENT" />
+        </intent-filter>
+    </service>
+
+
+Core Logic:
+
+5. MmkvManager.kt (افزودن متدهای ذخیره وضعیت)
+
+	// 1. تعریف کلیدهای جدید (در بالای فایل داخل private val)
+	private const val KEY_APP_ACTIVATED = "key_app_activated"
+	private const val KEY_ACTIVATION_TOKEN = "key_activation_token"
+
+    //endregion
+
+    //region Server
+	
+	// 2. اضافه کردن متدهای عمومی (region Server)
+
+	fun setAppActivated(activated: Boolean, token: String = "") {
+		val kv = MMKV.mmkvWithID(ID_MAIN, MMKV.MULTI_PROCESS_MODE)
+		kv.encode(KEY_APP_ACTIVATED, activated)
+		if (token.isNotEmpty()) {
+			kv.encode(KEY_ACTIVATION_TOKEN, token)
+		}
+	}
+
+	fun isAppActivated(): Boolean {
+		val kv = MMKV.mmkvWithID(ID_MAIN, MMKV.MULTI_PROCESS_MODE)
+		return kv.decodeBool(KEY_APP_ACTIVATED, false)
+	}
+
+	fun getActivationToken(): String? {
+		val kv = MMKV.mmkvWithID(ID_MAIN, MMKV.MULTI_PROCESS_MODE)
+		return kv.decodeString(KEY_ACTIVATION_TOKEN, "")
+	}
+
+6. AppConfig.kt (بررسی ثابت‌های جدید)
+
+در این فایل ثابت‌های کلی مثل آدرس‌ها و تگ‌ها قرار دارند. اگر ActivationActivity شما از R.string.activation_base_url استفاده می‌کند، شاید نیازی به تغییر اینجا نباشد، اما معمولاً تگ‌ها تغییر می‌کنند.
+
+مسیر فایل: app/src/main/java/com/v2ray/ang/AppConfig.kt
+
+تغییرات: بررسی کنید که مقادیر زیر با نسخه V2Plus هماهنگ شوند (اگر در نسخه شخصی‌سازی شده تغییر کرده‌اند):
+
+// تغییر یا افزودن مقادیر در AppConfig
+const val ANG_PACKAGE = "com.v2plus.ang" // دقت کنید پکیج نیم جدید باشد
+const val TAG = "V2Plus" // تگ لاگ‌ها برای فیلتر کردن راحت‌تر
+
+نکته: اگر در فایل‌های دیگر از BuildConfig.APPLICATION_ID استفاده شده باشد، نیازی به تغییر دستی ANG_PACKAGE در اینجا نیست، اما چک کردن آن ضرر ندارد.
+
+
+7. AngApplication.kt (بررسی تغییرات در onCreate)
+
+این کلاس اولین کدی است که هنگام اجرای برنامه اجرا می‌شود. ما باید Firebase را در اینجا مقداردهی اولیه (Initialize) کنیم.
+
+مسیر فایل: app/src/main/java/com/v2ray/ang/AngApplication.kt
+
+تغییرات: در متد onCreate، خطوط مربوط به فایربیس را اضافه کنید:
+
+override fun onCreate() {
+    super.onCreate()
+
+    // ... کدهای قبلی (مثل MmkvManager init) ...
+
+    // === افزودن این بخش برای V2Plus ===
+    // مقداردهی اولیه فایربیس (حیاتی برای نوتیفیکیشن)
+    // نکته: اگر از google-services plugin استفاده کرده باشید، معمولا خودکار است
+    // اما اضافه کردن صریح آن اطمینان بخش است.
+    try {
+        com.google.firebase.FirebaseApp.initializeApp(this)
+    } catch (e: Exception) {
+        e.printStackTrace()
+    }
+    
+    // اگر می‌خواهید به محض باز شدن برنامه وضعیت نوتیفیکیشن را چک کنید یا تاپیک خاصی را سابسکرایب کنید:
+    com.google.firebase.messaging.FirebaseMessaging.getInstance().subscribeToTopic("all_users")
+    // ===================================
+}
+
+Features Implementation:
+
+8. Api.kt (کپی متد fetchAllSubscriptions برای آپدیت سرورها)
+این فایل مسئول ارتباط با سرور برای دریافت لیست کانفیگ‌ها است.
+
+مسیر: app/src/main/java/com/v2ray/ang/repository/Api.kt (اگر پوشه repository وجود ندارد، آن را ایجاد کنید)
+فایل را به صورت کامل کپی کنید
+
+9. ActivationActivity.kt (کپی کامل فایل)
+این اکتیویتی صفحه قفل برنامه است که از کاربر توکن می‌خواهد.
+
+مسیر: app/src/main/java/com/v2ray/ang/ui/ActivationActivity.kt
+فایل را به صورت کامل کپی کنید
+
+10. برای  دکمه شناور fab متن زیر را در فایل activity_main.xml ویرایش کنید:
+
+<com.google.android.material.floatingactionbutton.FloatingActionButton
+        android:id="@+id/fab"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="30dp"
+        android:clickable="true"
+        android:contentDescription="@string/app_name"
+        android:focusable="true"
+        android:src="@drawable/ic_play_24dp"
+        app:backgroundTint="@color/color_fab_inactive"
+        app:fabCustomSize="80dp"
+        app:maxImageSize="40dp"
+        app:tint="@android:color/white" />
+
+11. در فایل menu_main.xml برای حذف دکمه های نوار بالا و افزودن دکمه refresh متن زیر را به طور کامل جایگزین کنید:
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    
+    <item
+        android:id="@+id/refresh_servers"
+        android:icon="@drawable/ic_sync_24dp"
+        android:title="@string/refresh_servers"
+        app:showAsAction="always" />
+
+    </menu>
+
+
+10. MyFirebaseMessagingService.kt (کپی کامل فایل)
+این سرویس برای دریافت و نمایش نوتیفیکیشن‌هاست.
+
+مسیر: app/src/main/java/com/v2ray/ang/MyFirebaseMessagingService.kt
+فایل را به صورت کامل کپی کنید
+
+UI & Entry Point:
+
+11. MainActivity.kt (افزودن شرط فعال‌سازی + هندل کردن کلیک نوتیفیکیشن)
+
+11.1. اضافه کردن قفل فعال‌سازی (Activation Check)
+این مهمترین ویژگی است. اگر کاربر فعال نباشد، نباید بتواند وارد صفحه اصلی شود.
+
+کد برای اضافه کردن: در متد onCreate، بلافاصله بعد از super.onCreate(savedInstanceState) این شرط را اضافه کنید:
+// در ابتدای onCreate
+if (!MmkvManager.isAppActivated()) {
+    startActivity(Intent(this, ActivationActivity::class.java))
+    finish()
+    return
+}
+
+11.2. هندل کردن کلیک روی نوتیفیکیشن (Notification Click)
+وقتی نوتیفیکیشن فایربیس (V2Plus) می‌آید و حاوی لینک است، باید با کلیک روی آن، لینک باز شود.
+
+کد برای اضافه کردن: این قطعه کد را در onCreate اضافه کنید
+
+intent.getStringExtra("openUrl")?.let { url ->
+    if (url.startsWith("http")) {
+        try {
+            val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            startActivity(browserIntent)
+        } catch (e: Exception) {
+            // خطا در باز کردن لینک
+        }
+    }
+}
+
+و کد زیر را قبل از private fun setupViewModel اضافه کنید
+
+override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // Process openUrl from new Intent
+        intent.getStringExtra("openUrl")?.let { url ->
+            if (url.startsWith("http")) {
+                val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                try {
+                    startActivity(browserIntent)
+                } catch (e: Exception) {
+                    toast("Cannot open URL: ${e.message}")
+                }
+            }
+        }
+    }
+
+11.3. اضافه کردن سابسکرایب پیش‌فرض (Mustafa Subscription)
+نسخه V2Plus در هر بار اجرا چک می‌کند که آیا کانفیگ مخصوص خودش اضافه شده یا نه.
+
+این کد را بعد از 
+override fun onNewIntent(intent: Intent) اضافه کنید
+
+
+private fun addMustafaSubscription() {
+        val appName = getString(R.string.app_name)
+        // val mustafaUrl = "https://raw.githubusercontent.com/mustafa137608064/subdr/refs/heads/main/users/$appName.php"
+        val mustafaUrl = "https://fervent-hamilton-zwkjnlgwo.storage.c2.liara.space/$appName.txt"
+        val existingSubscriptions = MmkvManager.decodeSubscriptions()
+        if (existingSubscriptions.none { it.second.url == mustafaUrl }) {
+            val subscriptionId = Utils.getUuid()
+            val subscriptionItem = SubscriptionItem(
+                remarks = "$appName Subscription",
+                url = mustafaUrl,
+                enabled = true
+            )
+            MmkvManager.encodeSubscription(subscriptionId, subscriptionItem)
+            Log.d(AppConfig.TAG, "Added $appName subscription with ID: $subscriptionId")
+        } else {
+            Log.d(AppConfig.TAG, "$appName subscription already exists")
+        }
+    }
+
+11.4. اکنون تابع private fun setupViewModel() { را برای اعمال انیمیشن چرخشی با کد زیر چایگزین کنید
+
+@SuppressLint("NotifyDataSetChanged")
+    private fun setupViewModel() {
+        mainViewModel.updateListAction.observe(this) { index ->
+            if (index >= 0) {
+                adapter.notifyItemChanged(index)
+            } else {
+                adapter.notifyDataSetChanged()
+            }
+        }
+        mainViewModel.updateTestResultAction.observe(this) { setTestState(it) }
+
+        mainViewModel.vpnState.observe(this) { state ->
+            adapter.isRunning = (state == VpnState.CONNECTED)
+            binding.fab.isEnabled = true
+            
+            // توقف و ریست انیمیشن قبلی
+            fabAnimator?.cancel()
+            binding.fab.rotation = 0f
+
+            when (state) {
+                VpnState.DISCONNECTED -> {
+                    binding.fab.setImageResource(R.drawable.ic_play_24dp)
+                    binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_inactive))
+					binding.fab.contentDescription = getString(R.string.tasker_start_service)
+                    setTestState(getString(R.string.connection_not_connected))
+                    binding.layoutTest.isFocusable = false
+                }
+                VpnState.TESTING -> {
+                    binding.fab.setImageResource(R.drawable.ic_sync_24dp)
+                    binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_testing))
+                    setTestState(getString(R.string.connection_standby))
+                    binding.fab.isEnabled = false
+                    
+                    // شروع انیمیشن چرخش
+                    fabAnimator = ObjectAnimator.ofFloat(binding.fab, "rotation", 0f, 360f).apply {
+                        duration = 1000
+                        repeatCount = ValueAnimator.INFINITE
+                        interpolator = LinearInterpolator()
+                        start()
+                    }
+                }
+                VpnState.CONNECTED -> {
+                    binding.fab.setImageResource(R.drawable.ic_stop_24dp)
+                    binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_active))
+					binding.fab.contentDescription = getString(R.string.action_stop_service)
+                    setTestState(getString(R.string.connection_connected))
+                    binding.layoutTest.isFocusable = true
+                }
+                else -> {}
+            }
+        }
+
+        mainViewModel.startVpnConnection.observe(this) {
+            if (it == true) {
+                connectToVpn()
+                mainViewModel.startVpnConnection.value = false
+            }
+        }
+
+        mainViewModel.startListenBroadcast()
+        mainViewModel.initAssets(assets)
+    }
+
+11.5. تابع addMustafaSubscription() را در متد onCreateقبل از setupViewModel() فراخوانی کنید
+
+11.6. تابع override fun onNavigationItemSelected(item: MenuItem): Boolean { را به طور کامل با مقدار زیر چایگزین کنید
+
+override fun onNavigationItemSelected(item: MenuItem): Boolean {
+        when (item.itemId) {
+            R.id.nav_check_update -> {
+                val appName = getString(R.string.app_name)
+                val updateUrl = "https://v2pgweb.storage.c2.liara.space/update1.10.27.html#appName"
+                WebViewDialogFragment.newInstance(updateUrl).show(supportFragmentManager, "WebViewDialog")
+            }
+            R.id.nav_tutorial_web -> {
+                val tutorialUrl = "https://v2pgweb.storage.c2.liara.space/tutorial.html"
+                WebViewDialogFragment.newInstance(tutorialUrl).show(supportFragmentManager, "WebViewDialog")
+            }
+            R.id.nav_report_problem -> {
+                val reportUrl = "https://v2pgweb.storage.c2.liara.space/contact.html"
+                WebViewDialogFragment.newInstance(reportUrl).show(supportFragmentManager, "WebViewDialog")
+            }
+            R.id.nav_about_us -> {
+                val aboutusUrl = "https://v2pgweb.storage.c2.liara.space/about.html"
+                WebViewDialogFragment.newInstance(aboutusUrl).show(supportFragmentManager, "WebViewDialog")
+            }
+            R.id.check_for_update -> startActivity(Intent(this, CheckUpdateActivity::class.java))
+        }
+        binding.drawerLayout.closeDrawer(GravityCompat.START)
+        return true
+    }
+
+11.7. تابع override fun onDestroy() { را به طور کامل با مقدار زیر جایگزین کنید
+
+override fun onDestroy() {
+        super.onDestroy()
+        // متوقف کردن انیمیشن برای جلوگیری از نشت حافظه
+        fabAnimator?.cancel()
+        fabAnimator = null
+        if (isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
+            V2RayServiceManager.stopVService(this)
+            lifecycleScope.launch {
+                delay(0)
+                android.os.Process.killProcess(android.os.Process.myPid())
+            }
+        }
+        disposables.clear()
+    }
+
+11.8. برای چرخشی دکمه اتصال در تابع class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedListener { مقدار یر را اضافه کنید
+
+/ تعریف انیماتور در سطح کلاس
+    private var fabAnimator: ObjectAnimator? = null
+
+11.9. کد زیر را در زیر تابع intent.getStringExtra("openUrl")?.let { url -> در متد onCreat اضافه کنید:
+
+binding.fab.setOnClickListener {
+            // منطق کلیک بر اساس حالت جدید
+            when (mainViewModel.vpnState.value) {
+                VpnState.CONNECTED -> {
+                    V2RayServiceManager.stopVService(this)
+                }
+                VpnState.DISCONNECTED -> {
+                    if (mainViewModel.serversCache.count() > 0) {
+                        mainViewModel.testAllRealPing()
+                    } else {
+                        toast("هیچ سروری برای تست وجود ندارد. لطفاً لیست را به‌روزرسانی کنید.")
+                    }
+                }
+                VpnState.TESTING -> {
+                    toast("در حال تست سرورها، لطفاً صبر کنید...")
+                    // در حالت تست، کاری انجام نده
+                }
+                else -> {
+                    // برای حالت null
+                }
+            }
+        }
+        binding.layoutTest.setOnClickListener {
+            if (mainViewModel.vpnState.value == VpnState.CONNECTED) {
+                setTestState(getString(R.string.connection_test_testing))
+                mainViewModel.testCurrentServerRealPing()
+            }
+        }
+
+11.10. تابع زیر قبل از private fun startV2Ray() { اضافه کنید:
+private fun connectToVpn() {
+        val selectedServer = MmkvManager.getSelectServer()
+        if (selectedServer.isNullOrEmpty()) {
+            toast("سروری برای اتصال انتخاب نشده است.")
+            mainViewModel.vpnState.postValue(VpnState.DISCONNECTED)
+            return
+        }
+
+        if ((MmkvManager.decodeSettingsString(AppConfig.PREF_MODE) ?: VPN) == VPN) {
+            val intent = VpnService.prepare(this)
+            if (intent == null) {
+                lifecycleScope.launch { startV2Ray() }
+            } else {
+                requestVpnPermission.launch(intent)
+            }
+        } else {
+            lifecycleScope.launch { startV2Ray() }
+        }
+    }
+
+11.11. تابع private fun startV2Ray() { را با مقدار زیر جایگزین کنید:
+
+private suspend fun startV2Ray() {
+        val selectedServer = MmkvManager.getSelectServer()
+        if (selectedServer.isNullOrEmpty()) {
+            toast("لطفاً یک سرور را انتخاب کنید یا منتظر اتمام به‌روزرسانی بمانید")
+            mainViewModel.vpnState.postValue(VpnState.DISCONNECTED)
+            return
+        }
+        try {
+            if (mainViewModel.vpnState.value == VpnState.CONNECTED || isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
+                V2RayServiceManager.stopVService(this)
+                delay(0)
+                if (isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
+                    toastError("سرویس هنوز در حال اجرا است، لطفاً دوباره تلاش کنید")
+                    return
+                }
+            }
+            V2RayServiceManager.startVService(this)
+        } catch (e: Exception) {
+            toastError("خطا در شروع سرویس VPN: ${e.message}")
+            Log.e(AppConfig.TAG, "Failed to start V2Ray service", e)
+        }
+    }
+
+11.12. تابع fun restartV2Ray() { را با مقدار زیر جایگزین کنید:
+
+private fun restartV2Ray() {
+        if (mainViewModel.vpnState.value == VpnState.CONNECTED || isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
+            V2RayServiceManager.stopVService(this)
+        }
+        lifecycleScope.launch {
+            delay(500)
+            connectToVpn()
+        }
+    }
+
+
+
+11.13. تابع زیر را بعد از تابع private fun restartV2ray() { اضافه کنید:
+private fun updateServerList() {
+        binding.pbWaiting.show()
+        isUpdatingServers = true
+        binding.fab.isEnabled = false
+
+        Api.fetchAllSubscriptions()
+            .subscribeOn(Schedulers.io())
+            .observeOn(AndroidSchedulers.mainThread())
+            .subscribe({ configsList ->
+                lifecycleScope.launch(Dispatchers.IO) {
+                    try {
+                        val newServers = mutableListOf<String>()
+                        configsList.forEach { config ->
+                            val (count, countSub) = AngConfigManager.importBatchConfig(config, mainViewModel.subscriptionId, false)
+                            if (count > 0 || countSub > 0) {
+                                newServers.add(config)
+                                Log.d(AppConfig.TAG, "Imported $count servers and $countSub subscriptions")
+                            }
+                        }
+                        if (newServers.isNotEmpty()) {
+                            mainViewModel.removeAllServer()
+                            newServers.forEach { config ->
+                                AngConfigManager.importBatchConfig(config, mainViewModel.subscriptionId, true)
+                            }
+                            withContext(Dispatchers.Main) {
+                                toast(getString(R.string.title_import_config_count, newServers.size))
+                                mainViewModel.reloadServerList()
+                                initGroupTab()
+                                // تست خودکار پینگ حذف شد
+                            }
+                        } else {
+                            withContext(Dispatchers.Main) {
+                                toastError("خطا: بروزرسانی انجام نشد")
+                            }
+                        }
+                    } catch (e: Exception) {
+                        withContext(Dispatchers.Main) {
+                            toastError("خطا در وارد کردن سرورها: ${e.message}")
+                            Log.e(AppConfig.TAG, "Failed to import configs", e)
+                        }
+                    } finally {
+                        withContext(Dispatchers.Main) {
+                            binding.pbWaiting.hide()
+                            isUpdatingServers = false
+                            binding.fab.isEnabled = true
+                        }
+                    }
+                }
+            }, { error ->
+                toastError("خطا در دریافت سرورها: ${error.message}")
+                Log.e(AppConfig.TAG, "Error fetching subscriptions: ${error.message}", error)
+                binding.pbWaiting.hide()
+                isUpdatingServers = false
+                binding.fab.isEnabled = true
+            })
+            .let { disposables.add(it) }
+    }
+
+11.14. تابع زیر را بعد از تابع private fun updateServerList() {  و قبل از تابع overrider fun onResume() { اضافه کنید:
+private fun importConfigViaSub(): Boolean {
+        try {
+            toast(R.string.title_sub_update)
+            MmkvManager.decodeSubscriptions().forEach {
+                if (TextUtils.isEmpty(it.first) || TextUtils.isEmpty(it.second.remarks) || TextUtils.isEmpty(it.second.url)) {
+                    return@forEach
+                }
+                if (!it.second.enabled) {
+                    return@forEach
+                }
+                val url = Utils.idnToASCII(it.second.url)
+                if (!Utils.isValidUrl(url)) {
+                    toastError("URL نامعتبر: ${it.second.remarks}")
+                    return@forEach
+                }
+                Log.d(AppConfig.TAG, "Fetching subscription: $url")
+                lifecycleScope.launch(Dispatchers.IO) {
+                    val configText = try {
+                        Utils.getUrlContentWithCustomUserAgent(url)
+                    } catch (e: Exception) {
+                        launch(Dispatchers.Main) {
+                            toastError("\"${it.second.remarks}\" ${getString(R.string.toast_failure)}: ${e.message}")
+                        }
+                        Log.e(AppConfig.TAG, "Failed to fetch subscription $url: ${e.message}", e)
+                        return@launch
+                    }
+                    try {
+                        val (count, countSub) = AngConfigManager.importBatchConfig(configText, it.first, true)
+                        launch(Dispatchers.Main) {
+                            if (count > 0 || countSub > 0) {
+                                toast(getString(R.string.title_import_config_count, count))
+                                mainViewModel.reloadServerList()
+                                initGroupTab()
+                            } else {
+                                toastError("هیچ سروری از ${it.second.remarks} وارد نشد")
+                            }
+                        }
+                    } catch (e: Exception) {
+                        launch(Dispatchers.Main) {
+                            toastError("خطا در وارد کردن سرورها از ${it.second.remarks}: ${e.message}")
+                        }
+                        Log.e(AppConfig.TAG, "Failed to import configs from $url: ${e.message}", e)
+                    }
+                }
+            }
+        } catch (e: Exception) {
+            toastError("خطا در به‌روزرسانی ساب‌اسکریپشن‌ها: ${e.message}")
+            Log.e(AppConfig.TAG, "Error updating subscriptions", e)
+            return false
+        }
+        return true
+    }
+
+11.15. در تابع  override fun onResume() { مقدار زیر را اضافه کنید:
+mainViewModel.reloadServerList()
+
+11.16. تابع override fun onStart() { را بعد از تابع override fun onResume() { اضافه کنید:
+
+override fun onStart() {
+        super.onStart()
+        if (isServiceRunning(this, "com.v2ray.ang.service.V2RayVpnService")) {
+            V2RayServiceManager.stopVService(this)
+            lifecycleScope.launch {
+                delay(0)
+                mainViewModel.vpnState.value = VpnState.DISCONNECTED
+            }
+        }
+        updateServerList()
+    }
+
+11.17. مقدار R.id.ping_all را با مقدار زیر جایگزین کنید:
+R.id.ping_all -> {
+            if (mainViewModel.vpnState.value == VpnState.TESTING) {
+                toast("تست پینگ در حال انجام است.")
+            } else {
+                toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
+                mainViewModel.testAllTcping() // فرض بر اینکه این متد هم برای تست دستی استفاده می‌شود
+            }
+            true
+        }
+11.18. مقدار R.id.real_ping_all را با مقدار زیر جایگزین کنید:
+R.id.real_ping_all -> {
+            if (mainViewModel.vpnState.value == VpnState.TESTING) {
+                toast("تست پینگ در حال انجام است.")
+            } else {
+                toast(getString(R.string.connection_test_testing_count, mainViewModel.serversCache.count()))
+                mainViewModel.testAllRealPing()
+            }
+            true
+        }
+11.19. مقدار R.id.intelligent_selection_all  را بعد از مقدار R.id.real_ping_all اضافه کنید:
+
+R.id.intelligent_selection_all -> {
+		if (MmkvManager.decodeSettingsString(AppConfig.PREF_OUTBOUND_DOMAIN_RESOLVE_METHOD, "1") != "0") {
+                toast(getString(R.string.pre_resolving_domain))
+            }
+			
+            mainViewModel.createIntelligentSelectionAll()
+            true
+        }
+
+11.20. مقدار R.id.refresh_servers را بعد از مقدار  R.id.sub_update و قبل از else -> super.onOptionsItemSelected(item) اضافه کنید:
+R.id.refresh_servers -> {
+            if (isUpdatingServers) {
+                toast("در حال به‌روزرسانی سرورها، لطفاً صبر کنید")
+                true
+            } else {
+                updateServerList()
+                true
+            }
+        }
+
+11.21. تغییر رنگ دکمه FAB به سبز هنگام اتصال (مورد ۱)
+در متد setupViewModel، بخش mainViewModel.isRunning.observe را پیدا کنید و به صورت زیر تغییر دهید
+
+mainViewModel.isRunning.observe(this) { isRunning ->
+            binding.fab.isEnabled = true
+            fabAnimator?.cancel()
+            binding.fab.rotation = 0f
+
+            if (isRunning) {
+                // اتصال برقرار است: آیکون Stop و رنگ سبز
+                binding.fab.setImageResource(R.drawable.ic_stop_24dp)
+                // کد رنگ سبز V2plus
+                binding.fab.backgroundTintList = ColorStateList.valueOf(android.graphics.Color.parseColor("#4CAF50")) 
+                setTestState(getString(R.string.connection_connected))
+            } else {
+                // قطع است: آیکون Play و رنگ پیش‌فرض (مثلا خاکستری یا آبی)
+                binding.fab.setImageResource(R.drawable.ic_play_24dp)
+                binding.fab.backgroundTintList = ColorStateList.valueOf(ContextCompat.getColor(this, R.color.color_fab_inactive))
+                setTestState(getString(R.string.connection_not_connected))
+            }
+        }
+11.22. آپدیت خودکار هنگام ورود 
+در متد onCreate، خطی را اضافه کنید که بلافاصله پس از باز شدن برنامه، سابسکرایپشن‌ها را آپدیت کند:
+میتوانید بعد از متد های setupGroupTab()
+        setupViewModel()
+        mainViewModel.reloadServerList()
+اضافه کنید
+
+override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // ... کدهای قبلی ...
+        
+        setupGroupTab()
+        setupViewModel()
+        mainViewModel.reloadServerList()
+
+        // --- اضافه شده برای V2plus: آپدیت خودکار هنگام شروع ---
+        lifecycleScope.launch {
+            delay(1000) // یک ثانیه تاخیر برای لود شدن کامل UI
+            importConfigViaSub() 
+        }
+        // ----------------------------------------------------
+    }
+
+11.23. اتصال هوشمند به سریع‌ترین سرور (مورد ۳)
+متد handleFabAction را تغییر دهید تا قبل از اتصال، پینگ بگیرد، مرتب کند و سپس وصل شود.
+private fun handleFabAction() {
+        if (mainViewModel.isRunning.value == true) {
+            // اصلاح شده: استفاده از V2RayServiceManager به جای Utils
+            V2RayServiceManager.stopVService(this)
+        } else {
+            // اگر قطع است، ابتدا بهترین سرور را پیدا کن و سپس وصل شو
+            smartConnect()
+        }
+    }
+
+    private fun smartConnect() {
+        lifecycleScope.launch(Dispatchers.Main) {
+            toast("در حال یافتن بهترین سرور...")
+            binding.fab.isEnabled = false // غیرفعال کردن دکمه موقت
+            
+            // 1. انجام تست پینگ واقعی روی همه سرورها
+            withContext(Dispatchers.IO) {
+                mainViewModel.testAllRealPing()
+                // صبر برای اتمام تست (می‌توانید زمان را کم و زیاد کنید)
+                delay(3000) 
+                // 2. مرتب‌سازی بر اساس نتیجه تست
+                mainViewModel.sortByTestResults()
+            }
+
+            // 3. ریلود کردن لیست برای اعمال ترتیب
+            mainViewModel.reloadServerList()
+            
+            // 4. انتخاب اولین سرور (که اکنون سریع‌ترین است)
+            val bestServer = mainViewModel.serversCache.firstOrNull()
+            if (bestServer != null) {
+                MmkvManager.setSelectServer(bestServer.guid)
+                // 5. شروع اتصال
+                startV2Ray() 
+            } else {
+                toastError("سروری پیدا نشد")
+            }
+            binding.fab.isEnabled = true
+        }
+    }
+
+11.24. هندل کردن دکمه رفرش نارنجی (مورد ۴)
+در متد onCreateOptionsMenu رنگ آیکون را تغییر دهید و در onOptionsItemSelected فقط رفرش را نگه دارید.
+
+override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.menu_main, menu)
+        
+        // تغییر رنگ آیکون رفرش به نارنجی
+        val refreshItem = menu.findItem(R.id.refresh_servers)
+        refreshItem?.icon?.setTint(android.graphics.Color.parseColor("#FF9800")) // رنگ نارنجی
+        
+        return super.onCreateOptionsMenu(menu)
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem) = when (item.itemId) {
+        R.id.refresh_servers -> {
+            // دکمه رفرش لیست سرورها را آپدیت می‌کند
+            importConfigViaSub()
+            true
+        }
+        // سایر کیس‌ها را حذف کنید چون منو را خلوت کردیم
+        else -> super.onOptionsItemSelected(item)
+    }
+
+12. WebViewDialogFragment (کپی فایل)
+فایل app/src/main/java/com/v2ray/ang/ui/WebViewDialogFragment.kt
+
+13. dialog_webview.xml (کپی فایل)
+فایل app/src/main/res/layout/dialog_webview.xml
+
+14. res/layout/activity_activation.xml (کپی فایل)
+فایل app/src/main/res/layout/activity_activation.xml
+
+14. res/layout/nav_header.xml (تغییر ظاهر منو)
+فایل res/layout/nav_header.xml را جایگزین کنید
+
+15. res/menu/menu_drawer.xml (آیتم‌های منوی راست)
+فایل res/menu/menu_drawer.xml را جایگزین کنید
+
+16. res/values/strings.xml (افزودن پیام‌های خطا و موفقیت فعال‌سازی)
+16.1. رشته های زیر را به فایل زبان فارسی res/values-fa/strings.xml اضافه کنید
+<!-- Activation -->
+	<string name="activation_title">فعال‌سازی برنامه</string>
+    <string name="activation_desc">برای استفاده از برنامه، لطفا کد لایسنس خریداری شده را وارد کنید.</string>
+    <string name="activation_input_hint">کد لایسنس (Token)</string>
+    <string name="activation_btn">بررسی و فعال‌سازی</string>
+    <string name="activation_checking">در حال بررسی...</string>
+    <string name="activation_msg_success">فعال‌سازی با موفقیت انجام شد</string>
+    <string name="activation_msg_invalid">کد لایسنس نامعتبر است</string>
+    <string name="activation_msg_used">این لایسنس قبلا استفاده شده است</string>
+    <string name="activation_msg_empty">لطفا کد را وارد کنید</string>
+    <string name="activation_msg_error">خطا در ارتباط با سرور</string>
+    <string name="activation_msg_incomplete">اطلاعات ناقص است</string>
+
+16.2. رشته های زیر را به فایل بان انگلیسی res/values/strings.xml اضافه کنید
+<string name="app_name" translatable="false">mustafa</string>
+    <string name="title_server" translatable="false">mustafa</string>
+دو مورد app_name و title_server موجود هستند و باید ویرایش شوند
+	<string name="activation_base_url">http://v2pg.v2pg.runflare.run/?vlm_action=verify</string>
+
+string name="refresh_servers">Refresh Servers</string>
+    <string name="menu_options">Options</string>
+	
+	<!-- Activation -->
+	<string name="activation_title">Activate the application</string>
+	<string name="activation_desc">To use the application, please enter the purchased license code.</string>
+	<string name="activation_input_hint">License code (Token)</string>
+	<string name="activation_btn">Check and activate</string>
+	<string name="activation_checking">Checking...</string>
+	<string name="activation_msg_success">Activation was successful</string>
+	<string name="activation_msg_invalid">License code is invalid</string>
+	<string name="activation_msg_used">This license has already been used</string>
+	<string name="activation_msg_empty">Please enter the code</string>
+	<string name="activation_msg_error">Error communicating with the server</string>
+	<string name="activation_msg_incomplete">Incomplete information</string>
+
+16.3 زبان های اضافی را با پوشه های vlaues آنها حذف کنید
+شامل
+values-ar
+values-bn
+values-bi-rlR
+values-ru
+values-vi
+values-zh-rCN
+values-zh-rTW
+
+17. res/values/colors.xml (رنگ‌های سازمانی V2Plus)
+
+17.1. مقدار color_fab_active را به #02ba02 تغییر دهید
+<color name="color_fab_active">#02ba02</color>
+
+17.2. برای تاریک ماندن دائم برنامه یعنی از تم day light استفاده نشود و همیشه روی حالت dark قرار داشته باشد تغییرات زیر را انجام دهید
+17.3. در فایل themes.xml قبل از بسته شدن تک resources مقدار زیر را اضافه کنید
+<style name="FullScreenDialog" parent="AppThemeDayNight.NoActionBar">
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowContentOverlay">@null</item>
+    </style>
+
+18. res/drawable (آیکون‌های نوتیفیکیشن و لوگوها)
+18.1. در مسیر app\src\main\res\drawable فایل های زیر را کپی کرده و اضافه کنید
+ic_notification.xml
+ic_notification_bell.png
+ic_play_75dp.xml
+ic_stop_150dp.xml
+ic_sync_24dp.xml
+ic_v2plus.xml
+nav_header_bg.png
+
+18.2. تمام فایل های پوشه های زیر را جایگزین کنید
+drawable-hdpi
+drawable-hdpi
+drawable-night
+drawable-xhdpi
+drawable-xxhdpi
+drawable-xxxhdpi
+
+19. موارد submodule را بررسی کنید و درصورت نیاز موارد ناموجود را با استفاده از readme.md اضافه کنید
+badvpn
+hysteria
+libancillary
+
+20. موارد زیر را به پروژه کپی و اضافه کنید:
+fastlane
+compile-tun2socks.sh
+github-artifacts-463617-28dc367bb864.json
+libhysteria2.sh
+tun2socks.mk
+
+21. فایل readme.md را به طور کامل جایگزین کنید
+
+22. ارسال به تگلرام
+در مسیر .github\workflows فایل های gdbuild.yml و gdbuild.yml را اضافه کنید
+
+23. تنظیم actions در گیت هاب
+در آدرس گیت هاب به مسیر /settings/secrets/actions مقادیر زیر را از README وارد کنید
+APP_KEYSTORE_ALIAS
+APP_KEYSTORE_BASE64
+APP_KEYSTORE_PASSWORD
+APP_KEY_PASSWORD
+GDRIVE_CREDENTIALS_DATA
+GDRIVE_FOLDER_IDTELEGRAM_TO
+TELEGRAM_TO
+TELEGRAM_TOKEN
+
