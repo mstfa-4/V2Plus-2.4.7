@@ -7,7 +7,8 @@
 ### Last Update From V2rayNG/2dust commits
 up 1.10.32 - Commits on Dec 25, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
 
-
+### Sub URL
+private fun addMustafaSubscription() { mustafaUrl }
 #### Update SubModules
 ```
 git submodule update --remote
