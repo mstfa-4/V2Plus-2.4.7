@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">mstfa</string>
-    <string name="title_server" translatable="false">mstfa</string>
-	<string name="activation_base_url">https://tellso.ir/v2-license/check</string>
+    <string name="app_name" translatable="false">mahdie</string>
+    <string name="title_server" translatable="false">mahdie</string>
+	<string name="user_token">a9aef03a85ba0bff59645fd6bb5f544a15a6015e720fe43decdef0b8dcaae622</string>
+	<string name="activation_base_url">https://almaseiran.shop/v2-license/check</string>
     <string name="app_widget_name">Switch</string>
     <string name="app_tile_name">Switch</string>
     <string name="app_tile_first_use">First use of this feature, please use the app to add server</string>
