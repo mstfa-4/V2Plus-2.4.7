@@ -278,21 +278,20 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
     }
 
     private fun addMustafaSubscription() {
-        val appName = getString(R.string.app_name)
-        // val mustafaUrl = "https://raw.githubusercontent.com/mustafa137608064/subdr/refs/heads/main/users/$appName.php"
-        val mustafaUrl = "https://raw.githubusercontent.com/mstfa-5/v2plus/refs/heads/main/users/$appName.txt"
+        val userToken = getString(R.string.user_token)
+        val mustafaUrl = "https://almaseiran.shop/v2-license/get-config?token=$userToken"
         val existingSubscriptions = MmkvManager.decodeSubscriptions()
         if (existingSubscriptions.none { it.second.url == mustafaUrl }) {
             val subscriptionId = Utils.getUuid()
             val subscriptionItem = SubscriptionItem(
-                remarks = "$appName Subscription",
+                remarks = "$userToken Subscription",
                 url = mustafaUrl,
                 enabled = true
             )
             MmkvManager.encodeSubscription(subscriptionId, subscriptionItem)
-            Log.d(AppConfig.TAG, "Added $appName subscription with ID: $subscriptionId")
+            Log.d(AppConfig.TAG, "Added $userToken subscription with ID: $subscriptionId")
         } else {
-            Log.d(AppConfig.TAG, "$appName subscription already exists")
+            Log.d(AppConfig.TAG, "$userToken subscription already exists")
         }
     }
 
