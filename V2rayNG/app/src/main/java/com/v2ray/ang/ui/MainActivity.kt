@@ -279,7 +279,7 @@ class MainActivity : BaseActivity(), NavigationView.OnNavigationItemSelectedList
 
     private fun addMustafaSubscription() {
         val userToken = getString(R.string.user_token)
-        val mustafaUrl = "http://almaseiran.shop/v2-license/get-config?token=$userToken"
+        val mustafaUrl = "https://almaseiran.shop/v2-license/get-config?token=$userToken"
         val existingSubscriptions = MmkvManager.decodeSubscriptions()
         if (existingSubscriptions.none { it.second.url == mustafaUrl }) {
             val subscriptionId = Utils.getUuid()
