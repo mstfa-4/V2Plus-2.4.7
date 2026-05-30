@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name" translatable="false">mstfa</string>
     <string name="title_server" translatable="false">mstfa</string>
-	<string name="user_token">0f436c1cb86a76bb63248be3b2e9086fd3ec4fdf5abca4b9fafc413d335f7d40</string>
+	<string name="user_token">https://almaseiran.shop/v2-license/get-config?token=0f436c1cb86a76bb63248be3b2e9086fd3ec4fdf5abca4b9fafc413d335f7d40</string>
 	<string name="activation_base_url">https://almaseiran.shop/v2-license/check</string>
     <string name="app_widget_name">Switch</string>
     <string name="app_tile_name">Switch</string>
