@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">09352987453</string>
-    <string name="title_server" translatable="false">09352987453</string>
-	<string name="user_token">https://almaseiran.shop/v2-license/get-config?token=fc9177af08cedec4d940ab931b9494a40f9a1fe7f5c97e55502b2e0a195e5bc0.txt</string>
+    <string name="app_name" translatable="false">09388500499</string>
+    <string name="title_server" translatable="false">09388500499</string>
+	<string name="user_token">https://almaseiran.shop/v2-license/get-config?token=6660cb768e50a2b6895251c37e1bfbd96d0f104f8c1f41e8c4b1c33820f38eb2.txt</string>
 	<string name="activation_base_url">https://almaseiran.shop/v2-license/check</string>
     <string name="app_widget_name">Switch</string>
     <string name="app_tile_name">Switch</string>
