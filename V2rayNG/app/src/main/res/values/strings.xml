@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Melika</string>
-    <string name="title_server" translatable="false">Melika</string>
-	<string name="user_token">https://almaseiran.shop/v2-license/get-config?token=0ee92f34093c056562aa73955cf2aaddbaca788723acebba898fc1c1d3871286.txt</string>
+    <string name="app_name" translatable="false">Mahdi</string>
+    <string name="title_server" translatable="false">Mahdi</string>
+	<string name="user_token">https://almaseiran.shop/v2-license/get-config?token=305cfc2bdd5a0aae957f916c3a64a54e2174f43b3b2fa982b72b6a8b88574958.txt</string>
 	<string name="activation_base_url">https://almaseiran.shop/v2-license/check</string>
     <string name="app_widget_name">Switch</string>
     <string name="app_tile_name">Switch</string>
