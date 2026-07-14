@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Jalal</string>
-    <string name="title_server" translatable="false">Jalal</string>
-	<string name="user_token">https://almaseiran.shop/v2-license/get-config?token=aa41ad67f0250c39045c8ad27d5ff0cf706615abec6c0603318f28c36760401c.txt</string>
+    <string name="app_name" translatable="false">Moein</string>
+    <string name="title_server" translatable="false">Moein</string>
+	<string name="user_token">https://almaseiran.shop/v2-license/get-config?token=0304002f77de2c3579d457dd86b124cee12ceb8644267830ab2c6464f5671399.txt</string>
 	<string name="activation_base_url">https://almaseiran.shop/v2-license/check</string>
     <string name="app_widget_name">Switch</string>
     <string name="app_tile_name">Switch</string>
