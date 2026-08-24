@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">HassanMaleki</string>
-    <string name="title_server" translatable="false">HassanMaleki</string>
-	<string name="user_token">https://almaseiran.shop/v2-license/get-config?token=6a8e5896aa374f4c5de6f8dffa6d9a90872be59f1ebcf6c47298c0847d42e52a.txt</string>
+    <string name="app_name" translatable="false">Olyayi</string>
+    <string name="title_server" translatable="false">Olyayi</string>
+	<string name="user_token">https://almaseiran.shop/v2-license/get-config?token=f83eda86118bb3869e7b28d4d58cf9661f703e9b284edacaccaf8374e1e84682.txt</string>
 	<string name="activation_base_url">https://almaseiran.shop/v2-license/check</string>
     <string name="app_widget_name">Switch</string>
     <string name="app_tile_name">Switch</string>
