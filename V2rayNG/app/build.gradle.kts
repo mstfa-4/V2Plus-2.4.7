@@ -30,7 +30,8 @@ android {
                         "armeabi-v7a"
                     )
                 }
-                isUniversalApk = abiFilterList.isNullOrEmpty()
+                //isUniversalApk = abiFilterList.isNullOrEmpty()
+                isUniversalApk = true
             }
         }
 
