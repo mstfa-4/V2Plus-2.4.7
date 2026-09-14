@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Razie</string>
-    <string name="title_server" translatable="false">Razie</string>
-	<string name="user_token">https://almaseiran.shop/v2-license/get-config?token=c0b55f91261553b798d2ea34c8f8ae6c77216a99bb5c73d640fc51c05604eae7.txt</string>
+    <string name="app_name" translatable="false">Dr. Javad</string>
+    <string name="title_server" translatable="false">Dr. Javad</string>
+	<string name="user_token">https://almaseiran.shop/v2-license/get-config?token=5b66a141bcb43bfe8b2cab2737af6c4530cee1e0639f92d5bdf149d3ba4a23b0.txt</string>
 	<string name="activation_base_url">https://almaseiran.shop/v2-license/check</string>
     <string name="app_widget_name">Switch</string>
     <string name="app_tile_name">Switch</string>
