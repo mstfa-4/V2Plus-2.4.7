@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">M.Sobhani</string>
-    <string name="title_server" translatable="false">M.Sobhani</string>
+    <string name="app_name" translatable="false">Sobhani</string>
+    <string name="title_server" translatable="false">Sobhani</string>
 	<string name="user_token">https://almaseiran.shop/v2-license/get-config?token=b6fa1e0c1fd54637455ed567113dbfbc08ce5d7172d4d6debaf70c1379bb1bc4.txt</string>
 	<string name="activation_base_url">https://almaseiran.shop/v2-license/check</string>
     <string name="app_widget_name">Switch</string>
