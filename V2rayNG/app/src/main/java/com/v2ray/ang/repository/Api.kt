@@ -47,7 +47,9 @@ interface Api {
                 if (subscriptions.isEmpty()) {
                     Log.e(AppConfig.TAG, "No subscriptions found in MmkvManager")
                 }
-                subscriptions.forEach { (id, sub) ->
+                subscriptions.forEach { cache ->
+                    val id = cache.guid
+                    val sub = cache.subscription
                     if (sub.enabled && !sub.url.isNullOrEmpty()) {
                         try {
                             val config = invoke().getConfigsList(sub.url).blockingGet()

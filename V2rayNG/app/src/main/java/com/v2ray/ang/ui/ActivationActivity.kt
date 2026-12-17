@@ -5,10 +5,13 @@ import android.os.Bundle
 import android.provider.Settings
 import android.view.View
 import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
 import com.v2ray.ang.R
 import com.v2ray.ang.databinding.ActivityActivationBinding
+import com.v2ray.ang.handler.AppLocaleManager
 import com.v2ray.ang.handler.MmkvManager
+import com.v2ray.ang.ui.mobile.main.MainActivity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -16,13 +19,16 @@ import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
 
-class ActivationActivity : BaseActivity() {
+class ActivationActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityActivationBinding
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // حتما اولین خط باشد
         super.onCreate(savedInstanceState)
+
+        // Keep the in-app locale consistent with the rest of the app
+        AppLocaleManager.onActivityCreated(this)
         
         binding = ActivityActivationBinding.inflate(layoutInflater)
         setContentView(binding.root)

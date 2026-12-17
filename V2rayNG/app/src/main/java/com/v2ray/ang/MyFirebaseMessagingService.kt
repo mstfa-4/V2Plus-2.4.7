@@ -12,7 +12,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
 import android.util.Log
-import com.v2ray.ang.ui.MainActivity
+import com.v2ray.ang.ui.mobile.main.MainActivity
 import java.net.URL
 
 class MyFirebaseMessagingService : FirebaseMessagingService() {

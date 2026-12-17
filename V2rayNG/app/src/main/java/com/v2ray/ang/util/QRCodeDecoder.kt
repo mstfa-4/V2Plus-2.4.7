@@ -1,16 +1,22 @@
 package com.v2ray.ang.util
 
+import android.content.ContentResolver
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.DecodeHintType
 import com.google.zxing.EncodeHintType
 import com.google.zxing.NotFoundException
+import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.RGBLuminanceSource
+import com.google.zxing.ReaderException
 import com.google.zxing.common.GlobalHistogramBinarizer
+import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
 import com.google.zxing.qrcode.QRCodeWriter
+import java.nio.ByteBuffer
 import java.util.EnumMap
 
 /**
@@ -18,6 +24,32 @@ import java.util.EnumMap
  */
 object QRCodeDecoder {
     val HINTS: MutableMap<DecodeHintType, Any?> = EnumMap(DecodeHintType::class.java)
+
+    /** One instance per serial camera analyzer. ZXing can read the packed luminance plane directly. */
+    internal class CameraFrameDecoder {
+        private val reader = QRCodeReader()
+        private var pixels = ByteArray(0)
+
+        fun decode(buffer: ByteBuffer, width: Int, height: Int, rowStride: Int): String? {
+            if (width <= 0 || height <= 0 || rowStride < width || (height - 1L) * rowStride + width > buffer.remaining()) return null
+            if (pixels.size != width * height) pixels = ByteArray(width * height)
+            val plane = buffer.duplicate()
+            if (rowStride == width) {
+                plane.get(pixels)
+            } else {
+                for (row in 0 until height) {
+                    plane.position(buffer.position() + row * rowStride)
+                    plane.get(pixels, row * width, width)
+                }
+            }
+            val source = PlanarYUVLuminanceSource(pixels, width, height, 0, 0, width, height, false)
+            return try {
+                reader.decode(BinaryBitmap(HybridBinarizer(source)), HINTS).text
+            } catch (_: ReaderException) {
+                null
+            }
+        }
+    }
 
     /**
      * Creates a QR code bitmap from the given text.
@@ -39,23 +71,32 @@ object QRCodeDecoder {
         }.getOrNull()
     }
 
-    /**
-     * Decodes a QR code from a local image file. This method is time-consuming and should be called in a background thread.
-     *
-     * @param picturePath The local path of the image file to decode.
-     * @return The content of the QR code, or null if decoding fails.
-     */
-    fun syncDecodeQRCode(picturePath: String): String? {
-        return syncDecodeQRCode(getDecodeAbleBitmap(picturePath))
+    /** Read only the dimensions first: decoding also needs an IntArray and a luminance plane. */
+    fun syncDecodeQRCode(resolver: ContentResolver, uri: Uri): String? {
+        val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+        if (options.outWidth <= 0 || options.outHeight <= 0) return null
+
+        options.inJustDecodeBounds = false
+        options.inSampleSize = qrSampleSize(options.outWidth, options.outHeight)
+        val bitmap = resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
+        return syncDecodeQRCode(bitmap)
     }
 
-    /**
-     * Decodes a QR code from a bitmap. This method is time-consuming and should be called in a background thread.
-     *
-     * @param bitmap The bitmap to decode.
-     * @return The content of the QR code, or null if decoding fails.
-     */
-    fun syncDecodeQRCode(bitmap: Bitmap?): String? {
+    // Bound the bitmap and pixel buffers without shrinking tall phone screenshots unnecessarily.
+    internal fun qrSampleSize(width: Int, height: Int): Int {
+        var w = width.toLong()
+        var h = height.toLong()
+        var sample = 1
+        while (w * h > 2048L * 2048) {
+            sample *= 2
+            w = (w + 1) / 2
+            h = (h + 1) / 2
+        }
+        return sample
+    }
+
+    private fun syncDecodeQRCode(bitmap: Bitmap?): String? {
         return bitmap?.let {
             runCatching {
                 val pixels = IntArray(it.width * it.height).also { array ->
@@ -65,59 +106,18 @@ object QRCodeDecoder {
                 val qrReader = QRCodeReader()
 
                 try {
-                    qrReader.decode(BinaryBitmap(GlobalHistogramBinarizer(source)), mapOf(DecodeHintType.TRY_HARDER to true)).text
+                    qrReader.decode(BinaryBitmap(GlobalHistogramBinarizer(source)), HINTS).text
                 } catch (e: NotFoundException) {
-                    qrReader.decode(BinaryBitmap(GlobalHistogramBinarizer(source.invert())), mapOf(DecodeHintType.TRY_HARDER to true)).text
+                    qrReader.decode(BinaryBitmap(GlobalHistogramBinarizer(source.invert())), HINTS).text
                 }
             }.getOrNull()
         }
     }
 
-    /**
-     * Converts a local image file to a bitmap that can be decoded as a QR code. The image is compressed to avoid being too large.
-     *
-     * @param picturePath The local path of the image file.
-     * @return The decoded bitmap, or null if an error occurs.
-     */
-    private fun getDecodeAbleBitmap(picturePath: String): Bitmap? {
-        return try {
-            val options = BitmapFactory.Options()
-            options.inJustDecodeBounds = true
-            BitmapFactory.decodeFile(picturePath, options)
-            var sampleSize = options.outHeight / 400
-            if (sampleSize <= 0) {
-                sampleSize = 1
-            }
-            options.inSampleSize = sampleSize
-            options.inJustDecodeBounds = false
-            BitmapFactory.decodeFile(picturePath, options)
-        } catch (e: Exception) {
-            null
-        }
-    }
-
     init {
-        val allFormats: List<BarcodeFormat> = arrayListOf(
-            BarcodeFormat.AZTEC,
-            BarcodeFormat.CODABAR,
-            BarcodeFormat.CODE_39,
-            BarcodeFormat.CODE_93,
-            BarcodeFormat.CODE_128,
-            BarcodeFormat.DATA_MATRIX,
-            BarcodeFormat.EAN_8,
-            BarcodeFormat.EAN_13,
-            BarcodeFormat.ITF,
-            BarcodeFormat.MAXICODE,
-            BarcodeFormat.PDF_417,
-            BarcodeFormat.QR_CODE,
-            BarcodeFormat.RSS_14,
-            BarcodeFormat.RSS_EXPANDED,
-            BarcodeFormat.UPC_A,
-            BarcodeFormat.UPC_E,
-            BarcodeFormat.UPC_EAN_EXTENSION
-        )
-        HINTS[DecodeHintType.TRY_HARDER] = BarcodeFormat.QR_CODE
-        HINTS[DecodeHintType.POSSIBLE_FORMATS] = allFormats
-        HINTS[DecodeHintType.CHARACTER_SET] = Charsets.UTF_8
+        // Keep decoding hints focused on QR codes and enable TRY_HARDER + UTF-8 charset for better success rate.
+        HINTS[DecodeHintType.TRY_HARDER] = true
+        HINTS[DecodeHintType.POSSIBLE_FORMATS] = listOf(BarcodeFormat.QR_CODE)
+        HINTS[DecodeHintType.CHARACTER_SET] = Charsets.UTF_8.name()
     }
 }
