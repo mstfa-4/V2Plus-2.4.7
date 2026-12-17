@@ -107,17 +107,41 @@ jobs:
     # --- بخش ۲: اطلاع‌رسانی و انتشار ---
 
     - name: Send APK to Telegram
-      uses: appleboy/telegram-action@master
-      with:
-        to: ${{ secrets.TELEGRAM_TO }}
-        token: ${{ secrets.TELEGRAM_TOKEN }}
-        document: "V2rayNG/app/build/outputs/apk/fdroid/release/*.apk"
-        message: |
-          ✅ **New Build Ready!**
-          
-          **Commit:** `${{ github.event.commits[0].message }}`
-          
-          You can download the attached APKs.
+      env:
+        TELEGRAM_TO: ${{ secrets.TELEGRAM_TO }}
+        TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+      run: |
+        set -euo pipefail
+        shopt -s nullglob
+
+        apk_files=(V2rayNG/app/build/outputs/apk/fdroid/release/*.apk)
+        if ((${#apk_files[@]} == 0)); then
+          echo "No APK files found to send to Telegram." >&2
+          exit 1
+        fi
+
+        response_file=$(mktemp)
+        trap 'rm -f "$response_file"' EXIT
+
+        for apk in "${apk_files[@]}"; do
+          echo "Sending $(basename "$apk") to Telegram"
+          if ! curl --silent --show-error \
+            --retry 4 --retry-all-errors --retry-delay 5 --retry-max-time 60 \
+            --connect-timeout 20 --max-time 120 \
+            --output "$response_file" \
+            --form-string "chat_id=${TELEGRAM_TO}" \
+            --form-string "caption=✅ New Build Ready! Commit: https://github.com/${GITHUB_REPOSITORY}/commit/${GITHUB_SHA}" \
+            --form "document=@${apk}" \
+            "https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendDocument"; then
+            echo "Telegram API request failed after retries." >&2
+            exit 1
+          fi
+
+          if ! jq --exit-status '.ok == true' "$response_file" >/dev/null; then
+            jq --raw-output '.description // "Telegram API returned an unsuccessful response."' "$response_file" >&2
+            exit 1
+          fi
+        done
 
     - name: Upload APK to GitHub Release
       if: github.event_name == 'workflow_dispatch' && github.event.inputs.release_tag != ''
