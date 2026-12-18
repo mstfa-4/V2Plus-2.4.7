@@ -27,6 +27,19 @@ jobs:
         fetch-depth: '0'
         persist-credentials: false
 
+    # V2Plus: the AndroidLibXrayLite / hev-socks5-tunnel submodule pins in this
+    # repo are stale (kept from the pre-sync 1.10.32 tree; AndroidLibXrayLite
+    # 1655d531 is not on a release tag). Align both to the exact pins of
+    # upstream v2rayNG 2.4.6 (40c85cc), which this app code is synced to.
+    - name: Align submodules with upstream v2rayNG 2.4.6
+      run: |
+        git -C AndroidLibXrayLite fetch --tags -f origin
+        git -C AndroidLibXrayLite checkout -q v26.12.11
+        git -C AndroidLibXrayLite submodule update --init --recursive
+        git -C hev-socks5-tunnel fetch origin '+refs/heads/*:refs/remotes/origin/*' --tags
+        git -C hev-socks5-tunnel checkout -q 74a76b9eca60f34b72f333f8664d353a0c9adf20
+        git -C hev-socks5-tunnel submodule update --init --recursive
+
     - name: Setup Android SDK
       uses: android-actions/setup-android@v4
       with:
