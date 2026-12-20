@@ -134,7 +134,15 @@ jobs:
         response_file=$(mktemp)
         trap 'rm -f "$response_file"' EXIT
 
+        max_telegram_file_size=50000000
         for apk in "${apk_files[@]}"; do
+          apk_size=$(stat -c '%s' "$apk")
+          if ((apk_size > max_telegram_file_size)); then
+            printf '::warning::Skipping %s (%s bytes): exceeds Telegram Bot API sendDocument limit of 50 MB.\n' \
+              "$(basename "$apk")" "$apk_size"
+            continue
+          fi
+
           echo "Sending $(basename "$apk") to Telegram"
           if ! curl --silent --show-error \
             --retry 4 --retry-all-errors --retry-delay 5 --retry-max-time 60 \
