@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Mustafa</string>
+    <string name="app_name" translatable="false">Mahdie</string>
     <!-- V2Plus: license/activation endpoints -->
     <string name="user_token" translatable="false">https://almaseiran.shop/v2-license/get-config?token=72d464ebb1a37b04905489bf9483b596d572eb0be5bed1853c52801fe94fe43f.txt</string>
     <string name="activation_base_url" translatable="false">https://almaseiran.shop/v2-license/check</string>
