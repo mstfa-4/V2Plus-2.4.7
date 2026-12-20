@@ -418,6 +418,7 @@ object Utils {
         }
     }
 
+	/**
      * Get the IPv6 address in a formatted string.
      *
      * @param address The IPv6 address.
