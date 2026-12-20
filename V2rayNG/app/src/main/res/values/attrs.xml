@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="TabLayoutTextStyle" parent="TextAppearance.Design.Tab">
+    <style name="TabLayoutTextStyle" parent="TextAppearance.AppCompat">
         <item name="textAllCaps">false</item>
     </style>
 </resources>
