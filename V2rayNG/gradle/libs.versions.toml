@@ -16,7 +16,6 @@ kotlinxCoroutines = "1.11.0"
 core = "3.5.4"
 workRuntimeKtx = "2.12.0"
 lifecycleViewmodelKtx = "2.11.1"
-preference = "1.2.1"
 mockitoCore = "5.25.0"
 mockitoKotlin = "6.4.0"
 camerax = "1.6.2"
@@ -57,7 +56,6 @@ camerax-compose = { module = "androidx.camera:camera-compose", version.ref = "ca
 
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activity" }
 androidx-appcompat = { group = "androidx.appcompat", name = "appcompat", version.ref = "appcompat" }
-androidx-preference = { group = "androidx.preference", name = "preference-ktx", version.ref = "preference" }
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
 androidx-compose-material3 = { group = "androidx.compose.material3", name = "material3" }

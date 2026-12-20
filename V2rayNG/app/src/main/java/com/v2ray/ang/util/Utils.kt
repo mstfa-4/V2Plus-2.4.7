@@ -388,7 +388,7 @@ object Utils {
             conn.setRequestProperty("Connection", "close")
             conn.setRequestProperty("User-agent", "v2rayNG/1.0.0")
             url.userInfo?.let {
-                conn.setRequestProperty("Authorization", "Basic ${encode(urlDecode(it))}")
+                conn.setRequestProperty("Authorization", "Basic ${encode(decodeURIComponent(it))}")
             }
             conn.useCaches = false
             conn.connectTimeout = 5000
@@ -413,7 +413,7 @@ object Utils {
             URL(url.protocol, IDN.toASCII(url.host, IDN.ALLOW_UNASSIGNED), url.port, url.file)
                 .toExternalForm()
         } catch (e: Exception) {
-            Log.e(AppConfig.TAG, "Failed to convert to IDN", e)
+            LogUtil.e(AppConfig.TAG, "Failed to convert to IDN", e)
             str
         }
     }
