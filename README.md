@@ -17,7 +17,7 @@ git push
 ```
 
 ### Last Update From V2rayNG/2dust commits
-up 1.10.32 - Commits on Dec 25, 2025:](https://github.com/2dust/v2rayNG/commits/master/)
+> 🟢 Last update from origin project is [c149b06](https://github.com/2dust/v2rayNG/commit/c149b06cdcc7b548e83e2146be3cf268db8442b0) commite.
 
 ### Sub & Activation URL
 SUB: private fun addMustafaSubscription() { mustafaUrl }
