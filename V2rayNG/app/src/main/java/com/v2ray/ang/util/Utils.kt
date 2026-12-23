@@ -7,7 +7,6 @@ import android.content.Intent
 import android.os.Build
 import android.os.LocaleList
 import android.provider.Settings
-import android.util.Base64
 import android.util.Patterns
 import android.webkit.URLUtil
 import androidx.core.content.ContextCompat
@@ -26,6 +25,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+import kotlin.io.encoding.Base64
 
 object Utils {
 
@@ -76,6 +76,9 @@ object Utils {
         }
     }
 
+    private val standardBase64 = Base64.Default.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
+    private val urlSafeBase64 = Base64.UrlSafe.withPadding(Base64.PaddingOption.ABSENT_OPTIONAL)
+
     /**
      * Decode a base64 encoded string.
      *
@@ -83,7 +86,11 @@ object Utils {
      * @return The decoded string, or an empty string if decoding fails.
      */
     fun decode(text: String?): String {
-        return tryDecodeBase64(text) ?: text?.trimEnd('=')?.let { tryDecodeBase64(it) }.orEmpty()
+        if (text.isNullOrBlank()) return ""
+        val cleaned = text.trimStart('\uFEFF').filterNot { it.isWhitespace() }
+        return tryDecodeBase64(cleaned)
+            ?: tryDecodeBase64(cleaned.trimEnd('='))
+            ?: ""
     }
 
     /**
@@ -92,20 +99,10 @@ object Utils {
      * @param text The base64 encoded string.
      * @return The decoded string, or null if decoding fails.
      */
-    private fun tryDecodeBase64(text: String?): String? {
-        if (text.isNullOrEmpty()) return null
-
-        try {
-            return Base64.decode(text, Base64.NO_WRAP).toString(Charsets.UTF_8)
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to decode standard base64", e)
-        }
-        try {
-            return Base64.decode(text, Base64.NO_WRAP or Base64.URL_SAFE).toString(Charsets.UTF_8)
-        } catch (e: Exception) {
-            LogUtil.e(AppConfig.TAG, "Failed to decode URL-safe base64", e)
-        }
-        return null
+    private fun tryDecodeBase64(text: String): String? {
+        if (text.isEmpty()) return null
+        return runCatching { standardBase64.decode(text).decodeToString() }.getOrNull()
+            ?: runCatching { urlSafeBase64.decode(text).decodeToString() }.getOrNull()
     }
 
     /**
@@ -117,11 +114,12 @@ object Utils {
      */
     fun encode(text: String, removePadding: Boolean = false): String {
         return try {
-            var encoded = Base64.encodeToString(text.toByteArray(Charsets.UTF_8), Base64.NO_WRAP)
-            if (removePadding) {
-                encoded = encoded.trimEnd('=')
+            val codec = if (removePadding) {
+                Base64.Default.withPadding(Base64.PaddingOption.ABSENT)
+            } else {
+                Base64.Default
             }
-            encoded
+            codec.encode(text.encodeToByteArray())
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to encode text to base64", e)
             ""
@@ -365,7 +363,10 @@ object Utils {
     fun getDeviceIdForXUDPBaseKey(): String {
         return try {
             val androidId = Settings.Secure.ANDROID_ID.toByteArray(Charsets.UTF_8)
-            Base64.encodeToString(androidId.copyOf(32), Base64.NO_PADDING or Base64.URL_SAFE)
+            android.util.Base64.encodeToString(
+                androidId.copyOf(32),
+                android.util.Base64.NO_PADDING.or(android.util.Base64.URL_SAFE)
+            )
         } catch (e: Exception) {
             LogUtil.e(AppConfig.TAG, "Failed to generate device ID", e)
             ""
