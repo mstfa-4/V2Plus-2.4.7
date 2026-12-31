@@ -52,6 +52,7 @@ import com.v2ray.ang.ui.mobile.server.ServerVmessActivity
 import com.v2ray.ang.ui.mobile.server.ServerWireguardActivity
 import com.v2ray.ang.ui.WebViewDialogFragment
 import com.v2ray.ang.util.Base64Util
+import com.v2ray.ang.util.LogUtil
 import com.v2ray.ang.util.Utils
 import com.v2ray.ang.vm.MainViewModel
 import kotlinx.coroutines.launch
