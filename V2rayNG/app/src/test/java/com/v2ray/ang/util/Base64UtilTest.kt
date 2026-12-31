@@ -30,6 +30,11 @@ class Base64UtilTest {
     }
 
     @Test
+    fun test_encode_basicAuthCredentials() {
+        assertEquals("dXNlcjpwYXNz", Base64Util.encode("user:pass"))
+    }
+
+    @Test
     fun test_decode_withWhitespaceBomAndExtraPadding() {
         val text = "https://9.234456.xyz/abc.html"
         val encoded = "aHR0cHM6Ly85LjIzNDQ1Ni54eXovYWJjLmh0bWw="

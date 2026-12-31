@@ -336,7 +336,7 @@ object Utils {
             conn.setRequestProperty("Connection", "close")
             conn.setRequestProperty("User-agent", "v2rayNG/1.0.0")
             url.userInfo?.let {
-                conn.setRequestProperty("Authorization", "Basic ${encode(decodeURIComponent(it))}")
+                conn.setRequestProperty("Authorization", "Basic ${Base64Util.encode(decodeURIComponent(it))}")
             }
             conn.useCaches = false
             conn.connectTimeout = 5000
