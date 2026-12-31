@@ -71,7 +71,13 @@ fun GroupTabBar(
     onTabClick: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val selectedIndex = selectedTabIndex.coerceIn(0, groups.lastIndex)
+    // === V2Plus: a negative index means the visible page's group is hidden from the tab
+    // list (default / license sub), so no tab is highlighted ===
+    val selectedIndex = if (selectedTabIndex < 0) {
+        -1
+    } else {
+        selectedTabIndex.coerceIn(0, groups.lastIndex)
+    }
     val colors = MaterialTheme.colorScheme
     // The plain surface color equals the screen background in dark mode, so the bar needs its own tone there.
     val dark = colors.surface.luminance() < 0.5f

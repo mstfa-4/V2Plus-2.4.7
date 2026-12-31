@@ -1224,6 +1224,17 @@ class MainViewModel(
         return result
     }
 
+    // === V2Plus: subscription groups hidden from the main page list ===
+    // The built-in "default" group (empty id) and the license subscription created from
+    // user_token are infrastructure groups; their tabs must never be listed on the main page.
+    fun hiddenMainPageGroupIds(): Set<String> {
+        val userToken = getString(R.string.user_token)
+        return getSubscriptions()
+            .filter { it.guid.isEmpty() || it.subscription.url == userToken }
+            .map { it.guid }
+            .toSet()
+    }
+
     private fun getServerGuidList(groupId: String): List<String> =
         if (groupId.isEmpty()) {
             MmkvManager.decodeAllServerList()

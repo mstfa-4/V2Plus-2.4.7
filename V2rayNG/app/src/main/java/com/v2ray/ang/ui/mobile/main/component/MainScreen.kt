@@ -52,6 +52,11 @@ fun MainScreen(
 ) {
     val uiState by mainViewModel.uiState.collectAsStateWithLifecycle()
     val groups = uiState.groups
+    // === V2Plus: the "default" group and the license (user_token) subscription are never
+    // listed on the main page; the tab strip only shows any other subscription groups ===
+    val visibleGroups = remember(groups) {
+        groups.filter { it.id !in mainViewModel.hiddenMainPageGroupIds() }
+    }
     val isLoading by mainViewModel.isLoading.collectAsStateWithLifecycle()
     val isRunning = uiState.isRunning
     // === V2Plus: smart-matching (testing) state for the connect button ===
@@ -101,6 +106,8 @@ fun MainScreen(
     val latestGroups by rememberUpdatedState(groups)
     // Height of the floating connection bar, so the server lists can scroll clear of it.
     var bottomBarHeightPx by remember { mutableIntStateOf(0) }
+    // === V2Plus: height of the main content area, for placing the big connect FAB ===
+    var contentHeightPx by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(pagerState) {
         snapshotFlow { pagerState.settledPage }
@@ -186,7 +193,12 @@ fun MainScreen(
             val layoutDirection = LocalLayoutDirection.current
             val bottomBarHeight = with(LocalDensity.current) { bottomBarHeightPx.toDp() }
 
-            Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    // === V2Plus: measure the content area for the connect FAB position ===
+                    .onSizeChanged { contentHeightPx = it.height }
+            ) {
                 if (groups.isNotEmpty()) {
                     Column(
                         modifier = Modifier
@@ -198,17 +210,25 @@ fun MainScreen(
                                 end = innerPadding.calculateEndPadding(layoutDirection)
                             )
                     ) {
-                        if (groups.size > 1) {
+                        if (visibleGroups.isNotEmpty()) {
                             GroupTabBar(
-                                groups = groups,
-                                selectedTabIndex = pagerState.currentPage.coerceIn(0, groups.lastIndex),
+                                groups = visibleGroups,
+                                selectedTabIndex = visibleGroups.indexOfFirst {
+                                    it.id == groups.getOrNull(pagerState.currentPage)?.id
+                                },
                                 mainViewModel = mainViewModel,
                                 onTabClick = { targetIndex ->
-                                    scope.launch {
-                                        pagerState.navigateToPageOptimized(
-                                            targetPage = targetIndex,
-                                            animateAdjacentPage = true
-                                        )
+                                    val targetGroupId = visibleGroups.getOrNull(targetIndex)?.id
+                                    val targetPage = targetGroupId?.let { id ->
+                                        groups.indexOfFirst { it.id == id }
+                                    } ?: -1
+                                    if (targetPage >= 0) {
+                                        scope.launch {
+                                            pagerState.navigateToPageOptimized(
+                                                targetPage = targetPage,
+                                                animateAdjacentPage = true
+                                            )
+                                        }
                                     }
                                 }
                             )
@@ -259,6 +279,22 @@ fun MainScreen(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .onSizeChanged { bottomBarHeightPx = it.height }
+                )
+                // === V2Plus: big animated connect FAB — centered horizontally, its center
+                // sitting 30% of the screen height up from the bottom edge (the lower-30% zone),
+                // never overlapping the status bar below ===
+                val connectFabBottom = with(LocalDensity.current) {
+                    (contentHeightPx * V2PLUS_CONNECT_FAB_BOTTOM_FRACTION).toDp() -
+                        V2PlusConnectFabSize / 2
+                }.coerceAtLeast(bottomBarHeight + 16.dp)
+                V2PlusConnectFab(
+                    isRunning = isRunning,
+                    isDarkTheme = isDarkTheme,
+                    isTesting = isTesting,
+                    onToggle = { onAction(MainAction.ToggleService) },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = connectFabBottom)
                 )
             }
         }
