@@ -78,6 +78,22 @@ internal fun locateProfileGroupId(subscriptionId: String, groups: List<GroupMapI
     return groupId.takeIf { id -> groups.any { it.id == id } }
 }
 
+internal fun resolveSelectedGroupId(
+    groups: List<GroupMapItem>,
+    currentGroupId: String,
+    preferredGroupId: String?,
+): String {
+    if (groups.isEmpty()) return ""
+
+    val preferred = preferredGroupId?.takeIf { id -> groups.any { it.id == id } }
+    return when {
+        currentGroupId.isNotEmpty() && groups.any { it.id == currentGroupId } -> currentGroupId
+        preferred != null -> preferred
+        groups.any { it.id == currentGroupId } -> currentGroupId
+        else -> groups.first().id
+    }
+}
+
 private fun applyTestDelayResults(
     servers: List<ServersCache>,
     updates: Map<String, Long>,
@@ -589,13 +605,12 @@ class MainViewModel(
         }
     }
 
-    private fun resolveSelectedGroup(groups: List<GroupMapItem>): String {
+    private fun resolveSelectedGroup(
+        groups: List<GroupMapItem>,
+        preferredGroupId: String?,
+    ): String {
         val current = uiState.value.selectedGroupId
-        val resolved = when {
-            groups.isEmpty() -> ""
-            groups.any { it.id == current } -> current
-            else -> groups.first().id
-        }
+        val resolved = resolveSelectedGroupId(groups, current, preferredGroupId)
         if (resolved != current) {
             setSelectedSubscriptionId(resolved)
         }
@@ -624,13 +639,17 @@ class MainViewModel(
                 if (forceRefresh) {
                     cacheMutex.withLock { groupDataCache.clear() }
                 }
-                val groups = getSubscriptions().map {
+                val subscriptions = getSubscriptions()
+                val groups = subscriptions.map {
                     GroupMapItem(
                         id = it.guid,
                         remarks = it.subscription.remarks,
                     )
                 }
-                val selectedGroup = resolveSelectedGroup(groups)
+                val preferredGroupId = subscriptions
+                    .firstOrNull { it.subscription.url == getString(R.string.user_token) }
+                    ?.guid
+                val selectedGroup = resolveSelectedGroup(groups, preferredGroupId)
                 val validIds = groups.mapTo(HashSet()) { it.id }
                 groupUiFlows.keys.removeAll { it !in validIds }
                 groupServerFlows.keys.removeAll { it !in validIds }
